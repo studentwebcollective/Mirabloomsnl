@@ -171,9 +171,13 @@ function hydrateSiteConfig(): SiteConfig {
         ...DEFAULT_SITE_CONFIG,
         ...parsed,
         orderChannel:
-          parsed.orderChannel === 'instagram' && !parsed.whatsappNumber
+          parsed.orderChannel === 'instagram' && !parsed.whatsappNumber?.trim()
             ? 'whatsapp'
             : parsed.orderChannel ?? 'whatsapp',
+        whatsappNumber:
+          parsed.whatsappNumber && parsed.whatsappNumber.trim()
+            ? parsed.whatsappNumber
+            : DEFAULT_SITE_CONFIG.whatsappNumber,
         logoSrc: parsed.logoSrc || DEFAULT_SITE_CONFIG.logoSrc,
         aboutPhotoSrc: parsed.aboutPhotoSrc || DEFAULT_SITE_CONFIG.aboutPhotoSrc,
         availability: {
@@ -230,7 +234,9 @@ function hydrateSiteConfig(): SiteConfig {
         ...DEFAULT_SITE_CONFIG,
         orderChannel: parsedV2.orderChannel ?? DEFAULT_SITE_CONFIG.orderChannel,
         whatsappNumber:
-          parsedV2.whatsappNumber ?? DEFAULT_SITE_CONFIG.whatsappNumber,
+          parsedV2.whatsappNumber && parsedV2.whatsappNumber.trim()
+            ? parsedV2.whatsappNumber
+            : DEFAULT_SITE_CONFIG.whatsappNumber,
         prices: parsedV2.prices ?? DEFAULT_SITE_CONFIG.prices,
       };
     }

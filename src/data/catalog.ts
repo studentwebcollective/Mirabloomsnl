@@ -1268,7 +1268,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   heroSubtitle: 'Where every bloom tells a story',
   heroCtaLabel: 'STEL BOEKET SAMEN',
   orderChannel: 'whatsapp',
-  whatsappNumber: '',
+  whatsappNumber: '0615115200',
   logoSrc: LOGO_PATH,
   aboutPhotoSrc: '/assets/aistudio/IMG_1058_45dff6db.jpeg',
   availability: {
@@ -1474,20 +1474,11 @@ export function buildOrderChatUrl(siteConfig: SiteConfig, message: string): stri
   }
   const waDigits = normalizeWhatsAppNumber(siteConfig.whatsappNumber);
   const encodedText = encodeURIComponent(message);
-  const isMobile =
-    typeof navigator !== 'undefined' &&
-    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-      navigator.userAgent
-    );
 
   if (waDigits.length >= 9) {
-    return isMobile
-      ? `https://wa.me/${waDigits}?text=${encodedText}`
-      : `https://web.whatsapp.com/send?phone=${waDigits}&text=${encodedText}`;
+    return `https://wa.me/${waDigits}?text=${encodedText}`;
   }
-  return isMobile
-    ? `https://wa.me/?text=${encodedText}`
-    : `https://web.whatsapp.com/send?text=${encodedText}`;
+  return `https://wa.me/?text=${encodedText}`;
 }
 
 export function copyOrderText(text: string): void {
