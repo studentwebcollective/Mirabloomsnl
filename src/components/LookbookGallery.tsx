@@ -79,8 +79,8 @@ export function LookbookGallery({
   );
 
   const handleRequestSimilar = (photo: LookbookPhoto) => {
-    setLightboxPhoto(null);
     onSubmitOrder(`Aanvraag: ${photo.title}`, buildPhotoMessage(photo));
+    window.setTimeout(() => setLightboxPhoto(null), 150);
   };
 
   return (

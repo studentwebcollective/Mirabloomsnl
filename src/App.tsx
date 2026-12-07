@@ -278,16 +278,19 @@ export default function App() {
 
   const handleDirectOrder = useCallback(
     (title: string, message: string) => {
-      if (siteConfig.orderChannel !== 'instagram') {
+      copyOrderText(message);
+      if (
+        siteConfig.orderChannel !== 'instagram' &&
+        isWhatsAppConfigured(siteConfig)
+      ) {
         return;
       }
-      copyOrderText(message);
       setToastTitle(title);
       window.setTimeout(() => {
         setToastTitle((prev) => (prev === title ? null : prev));
       }, 6000);
     },
-    [siteConfig.orderChannel]
+    [siteConfig]
   );
 
   const handleAddReview = useCallback(
@@ -403,7 +406,9 @@ export default function App() {
               Besteltekst gekopieerd ({toastTitle})
             </p>
             <p className="mt-0.5 text-[#D8D1C7]">
-              Plak de tekst in de chat met @{INSTAGRAM_HANDLE} en druk op verzenden.
+              {siteConfig.orderChannel === 'instagram'
+                ? `Plak de tekst in de chat met @${INSTAGRAM_HANDLE} en druk op verzenden.`
+                : 'Stel in het Beheringspaneel een WhatsApp-nummer in zodat de chat meteen opent met dit nummer.'}
             </p>
           </div>
         </div>

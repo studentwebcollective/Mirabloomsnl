@@ -67,8 +67,8 @@ export function CollectionPage({
   const lightboxHref = buildOrderChatUrl(siteConfig, lightboxMessage);
 
   const handleOrderPhoto = (photo: LookbookPhoto) => {
-    setLightboxPhoto(null);
     onSubmitOrder(photo.title, buildPhotoMessage(photo));
+    window.setTimeout(() => setLightboxPhoto(null), 150);
   };
 
   return (

@@ -8,9 +8,11 @@ import {
 } from 'lucide-react';
 import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import {
+  buildOrderChatUrl,
   compressImageFile,
   LookbookCategory,
   LookbookPhoto,
+  normalizeWhatsAppNumber,
   PageId,
   RoseColorId,
   RoseQuantity,
@@ -442,7 +444,7 @@ export function AdminPanelModal({
                         type="tel"
                         value={draft.whatsappNumber}
                         onChange={(e) =>
-                          setDraft((prev) => ({
+                          commitNow((prev) => ({
                             ...prev,
                             orderChannel: 'whatsapp',
                             whatsappNumber: e.target.value,
@@ -487,6 +489,32 @@ export function AdminPanelModal({
                       </button>
                     </div>
                   </div>
+                  {draft.orderChannel === 'whatsapp' && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      {normalizeWhatsAppNumber(draft.whatsappNumber).length >= 9 ? (
+                        <>
+                          <span className="font-medium text-[#2F5D3A]">
+                            ✓ Direct actief op +{normalizeWhatsAppNumber(draft.whatsappNumber)}
+                          </span>
+                          <a
+                            href={buildOrderChatUrl(
+                              draft,
+                              'Testbericht vanuit MIRA Blooms Beheringspaneel!'
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-[#5C1B28] underline underline-offset-4 hover:text-[#46131D]"
+                          >
+                            Test WhatsApp-chat
+                          </a>
+                        </>
+                      ) : (
+                        <span className="text-[#9B3B2B]">
+                          Vul hierboven een geldig 06-nummer in zodat klanten direct in jouw chat uitkomen.
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* 2. Seizoens- & Beschikbaarheidsschakelaars */}

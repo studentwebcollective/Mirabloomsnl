@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   buildOrderChatUrl,
   PageId,
@@ -34,7 +34,6 @@ export function WeddingSection({
   const [colorStyle, setColorStyle] = useState('');
   const [budget, setBudget] = useState('€250 – €500');
   const [notes, setNotes] = useState('');
-  const dmAnchorRef = useRef<HTMLAnchorElement>(null);
 
   const toggleType = (type: string) => {
     setSelectedTypes((prev) =>
@@ -69,12 +68,6 @@ export function WeddingSection({
   const inquiryMessage = buildInquiryMessage();
   const inquiryHref = buildOrderChatUrl(siteConfig, inquiryMessage);
   const usingWhatsApp = siteConfig.orderChannel !== 'instagram';
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSubmitOrder('Aanvraag Bruiloft & Events', inquiryMessage);
-    dmAnchorRef.current?.click();
-  };
 
   return (
     <section
@@ -126,10 +119,7 @@ export function WeddingSection({
 
           {/* Right: Inquiry Form */}
           <div className="lg:col-span-6">
-            <form
-              onSubmit={handleSubmit}
-              className="rounded-lg border border-[#E6E0D8] bg-white p-6 sm:p-8"
-            >
+            <div className="rounded-lg border border-[#E6E0D8] bg-white p-6 sm:p-8">
               <h2 className="font-display text-2xl font-medium text-[#1D1917]">
                 {siteConfig.texts.pages.bruiloftenFormTitle}
               </h2>
@@ -259,24 +249,17 @@ export function WeddingSection({
               </div>
 
               <a
-                ref={dmAnchorRef}
                 href={inquiryHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden="true"
-              >
-                Open chat
-              </a>
-
-              <button
-                type="submit"
+                onClick={() =>
+                  onSubmitOrder('Aanvraag Bruiloft & Events', inquiryMessage)
+                }
                 className="mt-6 inline-flex w-full items-center justify-center rounded-md bg-[#5C1B28] px-5 py-3.5 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D]"
               >
                 {usingWhatsApp ? 'Direct naar WhatsApp' : 'Direct naar Instagram DM'}
-              </button>
-            </form>
+              </a>
+            </div>
           </div>
         </div>
       </div>

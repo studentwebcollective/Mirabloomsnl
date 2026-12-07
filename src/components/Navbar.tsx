@@ -128,15 +128,6 @@ export function Navbar({
       {mobileOpen && (
         <div className="border-t border-[#E6E0D8] bg-[#FAF8F5] px-4 py-4 lg:hidden">
           <nav className="flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={() => handleSelectPage('home')}
-              className={`py-1.5 text-left text-sm font-medium ${
-                currentPage === 'home' ? 'text-[#5C1B28]' : 'text-[#1D1917]'
-              }`}
-            >
-              Voorpagina
-            </button>
             {navItems.map((item) => (
               <button
                 key={item.page}

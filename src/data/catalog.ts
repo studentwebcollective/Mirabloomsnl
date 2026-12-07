@@ -1451,9 +1451,9 @@ export function normalizeWhatsAppNumber(raw: string): string {
   if (digits.startsWith('00')) {
     digits = digits.slice(2);
   }
-  if (digits.startsWith('3106')) {
-    digits = `316${digits.slice(4)}`;
-  } else if (digits.startsWith('06') && digits.length === 10) {
+  if (digits.startsWith('310') && digits.length >= 11) {
+    digits = `31${digits.slice(3)}`;
+  } else if (digits.startsWith('0') && digits.length === 10) {
     digits = `31${digits.slice(1)}`;
   } else if (digits.startsWith('6') && digits.length === 9) {
     digits = `31${digits}`;
@@ -1473,10 +1473,21 @@ export function buildOrderChatUrl(siteConfig: SiteConfig, message: string): stri
     return INSTAGRAM_DM_URL;
   }
   const waDigits = normalizeWhatsAppNumber(siteConfig.whatsappNumber);
+  const encodedText = encodeURIComponent(message);
+  const isMobile =
+    typeof navigator !== 'undefined' &&
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent
+    );
+
   if (waDigits.length >= 9) {
-    return `https://wa.me/${waDigits}?text=${encodeURIComponent(message)}`;
+    return isMobile
+      ? `https://wa.me/${waDigits}?text=${encodedText}`
+      : `https://web.whatsapp.com/send?phone=${waDigits}&text=${encodedText}`;
   }
-  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+  return isMobile
+    ? `https://wa.me/?text=${encodedText}`
+    : `https://web.whatsapp.com/send?text=${encodedText}`;
 }
 
 export function copyOrderText(text: string): void {
