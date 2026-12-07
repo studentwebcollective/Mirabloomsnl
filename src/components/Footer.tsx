@@ -1,4 +1,11 @@
-import { INSTAGRAM_HANDLE, INSTAGRAM_PROFILE_URL, PageId, SiteConfig } from '../data/catalog';
+import {
+  buildOrderChatUrl,
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_PROFILE_URL,
+  isWhatsAppConfigured,
+  PageId,
+  SiteConfig,
+} from '../data/catalog';
 
 interface FooterProps {
   siteConfig: SiteConfig;
@@ -8,6 +15,11 @@ interface FooterProps {
 
 export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps) {
   const pageLabels = siteConfig.homepageCards;
+  const usingWhatsApp = isWhatsAppConfigured(siteConfig);
+  const whatsappUrl = buildOrderChatUrl(
+    siteConfig,
+    'Hoi MIRA Blooms! Ik heb een vraag over een boeket.'
+  );
 
   return (
     <footer className="border-t border-[#E6E0D8] bg-[#FAF8F5] py-12">
@@ -48,6 +60,19 @@ export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps
                   </button>
                 </li>
               ))}
+              {siteConfig.occasions
+                .filter((occ) => occ.visible)
+                .map((occ) => (
+                  <li key={occ.id}>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(occ.id)}
+                      className="hover:text-[#1D1917]"
+                    >
+                      {occ.title}
+                    </button>
+                  </li>
+                ))}
               <li>
                 <button
                   type="button"
@@ -55,6 +80,15 @@ export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps
                   className="hover:text-[#1D1917]"
                 >
                   Over ons &amp; Portfolio
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('voorwaarden')}
+                  className="hover:text-[#1D1917]"
+                >
+                  Voorwaarden &amp; Bloemverzorging
                 </button>
               </li>
             </ul>
@@ -66,6 +100,19 @@ export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps
             </p>
             <ul className="mt-3 space-y-2 text-sm text-[#57504B]">
               <li>{siteConfig.texts.footer.pickupLine}</li>
+              {usingWhatsApp && (
+                <li>
+                  WhatsApp:{' '}
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#5C1B28] underline underline-offset-4"
+                  >
+                    Direct chatten via WhatsApp
+                  </a>
+                </li>
+              )}
               <li>
                 Instagram:{' '}
                 <a
@@ -77,15 +124,6 @@ export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps
                   @{INSTAGRAM_HANDLE}
                 </a>
               </li>
-              <li className="pt-2">
-                <button
-                  type="button"
-                  onClick={onOpenAdminPanel}
-                  className="text-xs font-medium text-[#5C1B28] underline underline-offset-4 transition-colors hover:text-[#1D1917]"
-                >
-                  Admin Panel (Teksten, foto’s &amp; prijzen)
-                </button>
-              </li>
             </ul>
           </div>
         </div>
@@ -95,7 +133,16 @@ export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps
             © {new Date().getFullYear()} {siteConfig.texts.brandTitle}{' '}
             {siteConfig.texts.brandTitleItalic}
           </p>
-          <p>{siteConfig.texts.footer.bottomNote}</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <p>{siteConfig.texts.footer.bottomNote}</p>
+            <button
+              type="button"
+              onClick={onOpenAdminPanel}
+              className="text-[11px] text-[#B5ACA3] transition-colors hover:text-[#786E67]"
+            >
+              Beheringspaneel
+            </button>
+          </div>
         </div>
       </div>
     </footer>

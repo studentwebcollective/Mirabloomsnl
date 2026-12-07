@@ -17,6 +17,10 @@
   }
 }
 
+.font-sans {
+  font-family: var(--font-sans);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

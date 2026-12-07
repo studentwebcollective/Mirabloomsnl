@@ -1,7 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
   INSTAGRAM_HANDLE,
-  isWhatsAppConfigured,
   PageId,
   SiteConfig,
 } from '../data/catalog';
@@ -20,7 +19,7 @@ export function AboutStoryBlock({
   showPortfolioLink = false,
   asHeadingLevel = 'h2',
 }: AboutStoryBlockProps) {
-  const usingWhatsApp = isWhatsAppConfigured(siteConfig);
+  const usingWhatsApp = siteConfig.orderChannel !== 'instagram';
   const HeadingTag = asHeadingLevel;
   const aboutTexts = siteConfig.texts.about;
 
@@ -28,15 +27,15 @@ export function AboutStoryBlock({
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
       {/* Brand Emblem & Portrait Bouquet */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-5">
-        <div className="flex items-center justify-center overflow-hidden rounded-lg border border-[#E6E0D8] bg-white p-6">
+        <div className="flex items-center justify-center overflow-hidden rounded-lg bg-[#FAF8F5]">
           <img
             src={siteConfig.logoSrc}
             alt="MIRA Blooms logo"
             referrerPolicy="no-referrer"
-            className="max-h-56 w-auto object-contain"
+            className="h-64 w-full object-cover sm:h-full"
           />
         </div>
-        <div className="overflow-hidden rounded-lg border border-[#E6E0D8] bg-[#EDE7DF]">
+        <div className="overflow-hidden rounded-lg bg-[#EDE7DF]">
           <img
             src={siteConfig.aboutPhotoSrc}
             alt="MIRA Blooms boeket"

@@ -7,7 +7,9 @@ export type PageId =
   | 'mixed'
   | 'extras'
   | 'bruiloften'
-  | 'over-mira';
+  | 'over-mira'
+  | 'voorwaarden'
+  | OccasionId;
 
 export type RoseColorId = 'rood' | 'wit' | 'roze' | 'bijzonder';
 
@@ -43,7 +45,7 @@ export interface PriceConfig {
 
 export interface HomepageCardConfig {
   id: string;
-  targetPage: Exclude<PageId, 'home' | 'over-mira'>;
+  targetPage: Exclude<PageId, 'home' | 'over-mira' | 'voorwaarden'>;
   label: string;
   sublabel: string;
   imageSrc: string;
@@ -51,10 +53,23 @@ export interface HomepageCardConfig {
 
 export type OrderChannel = 'instagram' | 'whatsapp';
 
+export interface TermsAndCareTexts {
+  pageTitle: string;
+  pageSubtitle: string;
+  careTitle: string;
+  careTips: string[];
+  termsTitle: string;
+  termsItems: string[];
+}
+
 export interface SiteTexts {
   brandTitle: string;
   brandTitleItalic: string;
   navCtaLabel: string;
+  reviewsHeading: string;
+  reviewsSubheading: string;
+  occasionsHeading: string;
+  occasionsSubheading: string;
   about: {
     eyebrow: string;
     heading: string;
@@ -87,6 +102,7 @@ export interface SiteTexts {
     portfolioTitle: string;
     portfolioDescription: string;
   };
+  termsAndCare: TermsAndCareTexts;
   footer: {
     description: string;
     pickupLine: string;
@@ -99,6 +115,37 @@ export interface WeddingGalleryItem {
   title: string;
 }
 
+export interface AvailabilityConfig {
+  trosrozenAvailable: boolean;
+  trosrozenNote: string;
+  pioenenAvailable: boolean;
+  pioenenNote: string;
+}
+
+export type OccasionId =
+  | 'bloembasket'
+  | 'eidbloemen'
+  | 'moederdag'
+  | 'valentijnsdag';
+
+export interface SpecialOccasionItem {
+  id: OccasionId;
+  title: string;
+  subtitle: string;
+  description: string;
+  startingPrice: number;
+  imageSrc: string;
+  visible: boolean;
+  budgetOptions: string[];
+}
+
+export interface ReviewItem {
+  id: string;
+  author: string;
+  occasion: string;
+  text: string;
+}
+
 export interface SiteConfig {
   heroSubtitle: string;
   heroCtaLabel: string;
@@ -106,6 +153,9 @@ export interface SiteConfig {
   whatsappNumber: string;
   logoSrc: string;
   aboutPhotoSrc: string;
+  availability: AvailabilityConfig;
+  occasions: SpecialOccasionItem[];
+  reviews: ReviewItem[];
   homepageCards: HomepageCardConfig[];
   roseColors: RoseColorOption[];
   catalogItems: CatalogItem[];
@@ -280,11 +330,12 @@ export const ROSE_COLORS: RoseColorOption[] = [
 
 export interface CatalogItem {
   id: string;
-  category: 'trosrozen' | 'mixed' | 'losse-extras';
+  category: 'trosrozen' | 'mixed' | 'losse-extras' | OccasionId;
   title: string;
   subtitle: string;
   description: string;
   image: string;
+  extraImages?: string[];
   priceType: 'starting' | 'fixed';
   startingPriceKey?: 'trosrozen' | 'mixed' | 'manden';
   fixedPriceKey?: 'losseSluier' | 'losLint';
@@ -299,8 +350,7 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     category: 'trosrozen',
     title: 'Crème & Blush Trosrozen',
     subtitle: 'Trosrozen · Meerdere bloemknoppen per steel',
-    description:
-      'Vol en romantisch boeket van fijne crèmewitte en zachtroze trosrozen, speels verpakt in mat linnen papier.',
+    description: '',
     image: '/assets/aistudio/IMG_1091_7ebff67a.jpeg',
     priceType: 'starting',
     startingPriceKey: 'trosrozen',
@@ -312,8 +362,7 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     category: 'trosrozen',
     title: 'Blush, Oudroze & Lila Trosrozen',
     subtitle: 'Trosrozen · Garden-stijl',
-    description:
-      'Rijke variëteiten met volle rozenknoppen in poederroze en lila tinten, strak gewikkeld in crisp wit papier.',
+    description: '',
     image: '/assets/aistudio/IMG_1080_2dc5b8af.jpeg',
     priceType: 'starting',
     startingPriceKey: 'trosrozen',
@@ -325,8 +374,7 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     category: 'trosrozen',
     title: 'Kleurrijke Trosrozen Mix',
     subtitle: 'Trosrozen · Wit, fuchsia & perzik',
-    description:
-      'Uitbundig boeket vol witte, roze en diep-fuchsia trosrozen met subtiele accenten. Ideaal voor verloving, Eid of felicitaties.',
+    description: '',
     image: '/assets/aistudio/IMG_1084_df8a57e0.jpeg',
     priceType: 'starting',
     startingPriceKey: 'trosrozen',
@@ -338,8 +386,7 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     category: 'trosrozen',
     title: 'Trosrozen met Pareltule & Lint',
     subtitle: 'Trosrozen · Feestelijke afwerking',
-    description:
-      'Zachte perzik- en roze trosrozen afgewerkt met een met parels bezette tule rand en goudkleurig gelegenheidslint.',
+    description: '',
     image: '/assets/aistudio/IMG_1078_485ecc00.jpeg',
     priceType: 'starting',
     startingPriceKey: 'trosrozen',
@@ -351,8 +398,7 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     category: 'trosrozen',
     title: 'Blush Trosrozen met Gipskruid Naam',
     subtitle: 'Trosrozen · Gepersonaliseerd',
-    description:
-      'Romantische blush en witte trosrozen in zachtroze papier met een handgevormde naam in gipskruid.',
+    description: '',
     image: '/assets/aistudio/IMG_1106_c6393e57.jpeg',
     priceType: 'starting',
     startingPriceKey: 'trosrozen',
@@ -364,8 +410,7 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     category: 'trosrozen',
     title: 'XL Trosrozen Verlovingsboeket',
     subtitle: 'Trosrozen · Groot formaat',
-    description:
-      'Indrukwekkend XL boeket van witte, roze en rode trosrozen afgewerkt met satijnen lint en datum.',
+    description: '',
     image: '/assets/aistudio/IMG_1107_cb9fc042.jpeg',
     priceType: 'starting',
     startingPriceKey: 'trosrozen',
@@ -378,9 +423,8 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     id: 'mixed-pioenen',
     category: 'mixed',
     title: 'Pioenrozen Boeket',
-    subtitle: 'Mixed & Seizoensbloemen · Voorjaar/Zomer',
-    description:
-      'Zachte, volle pioenrozen in blush, ivoor of diep-magenta. Beschikbaar in het pioenenseizoen, samengesteld op jouw gewenste budget.',
+    subtitle: 'Mixed & Seizoensbloemen',
+    description: '',
     image: '/assets/aistudio/IMG_1079_bfcd2533.jpeg',
     priceType: 'starting',
     startingPriceKey: 'mixed',
@@ -392,8 +436,7 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     category: 'mixed',
     title: 'Pastel Mix met Calla & Craspedia',
     subtitle: 'Mixed Bouquet · Op maat & budget',
-    description:
-      'Een artistieke mix van zachtroze calla lelies, gele craspedia, anjers en crème tuinrozen. Strak gebonden in botergeel of linnen papier.',
+    description: '',
     image: '/assets/aistudio/IMG_1103_359571b9.jpeg',
     priceType: 'starting',
     startingPriceKey: 'mixed',
@@ -404,22 +447,21 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     id: 'mixed-lelie-roos',
     category: 'mixed',
     title: 'Lelie & Rozen Statement Boeket',
-    subtitle: 'Mixed Bouquet · Organza afwerking',
-    description:
-      'Luchtige witte en roze lelies gecombineerd met tientallen zachtroze en crème rozen in gelaagd transparant papier.',
-    image: '/assets/aistudio/IMG_1088_354e1f3f.jpeg',
+    subtitle: 'Mixed Bouquet · Op maat & budget',
+    description: '',
+    image: '/assets/aistudio/lelie_boeket_insta.jpg',
+    extraImages: ['/assets/aistudio/IMG_1088_354e1f3f.jpeg'],
     priceType: 'starting',
     startingPriceKey: 'mixed',
-    note: 'Ook als cadeauboeket met knuffel',
+    note: 'Ook mogelijk als cadeauboeket',
     budgetOptions: ['€65 – €95', '€95 – €130', '€130 – €175', '€175+'],
   },
   {
     id: 'mixed-calla-zwart',
     category: 'mixed',
     title: 'Donkere Calla & Astilbe Mix',
-    subtitle: 'Mixed Bouquet · Krachtig & modern',
-    description:
-      'Dieproze calla lelies, pluimastilbe en donkerrode trosrozen in contrasterend matzwart papier.',
+    subtitle: 'Mixed Bouquet · Modern',
+    description: '',
     image: '/assets/aistudio/IMG_1036_cb5bce2a.jpeg',
     priceType: 'starting',
     startingPriceKey: 'mixed',
@@ -430,27 +472,13 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     id: 'mixed-hortensia-roos',
     category: 'mixed',
     title: 'Witte Hortensia & Roze Trosrozen',
-    subtitle: 'Mixed Bouquet · Rijk & wolkachtig',
-    description:
-      'Volle witte hortensia’s gecombineerd met zachtroze trosrozen en het kenmerkende MIRA Blooms lint.',
+    subtitle: 'Mixed Bouquet · Luxe vorm',
+    description: '',
     image: '/assets/aistudio/IMG_1042_8f962426.jpeg',
     priceType: 'starting',
     startingPriceKey: 'mixed',
     note: 'Volle ronde vorm',
     budgetOptions: ['€65 – €95', '€95 – €130', '€130 – €170', '€170+'],
-  },
-  {
-    id: 'mixed-bloemenmand',
-    category: 'mixed',
-    title: 'Rieten Bloemenmand met Lint',
-    subtitle: 'Mixed Arrangement · Kraamcadeau & felicitatie',
-    description:
-      'Rijk gevulde mand met hortensia’s, anthuriums, allium en trosrozen, afgewerkt met een lange satijnen strik met eigen tekst.',
-    image: '/assets/aistudio/IMG_1097_7034ec4e.jpeg',
-    priceType: 'starting',
-    startingPriceKey: 'manden',
-    note: 'Inclusief gepersonaliseerd lint naar keuze',
-    budgetOptions: ['€75 – €100', '€100 – €140', '€140 – €180', '€180+'],
   },
 
   // Losse Extra's
@@ -478,6 +506,123 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     fixedPriceKey: 'losLint',
     note: 'Kleur lint & opdruk volledig naar keuze',
   },
+
+  // Bloembasket
+  {
+    id: 'basket-duo-op-maat',
+    category: 'bloembasket',
+    title: 'Rieten Bloemenmand op Maat',
+    subtitle: 'Bloembasket · Satijnen strik & lint',
+    description: '',
+    image: '/assets/aistudio/IMG_1097_7034ec4e.jpeg',
+    priceType: 'starting',
+    startingPriceKey: 'manden',
+    note: 'Afhalen op afspraak in Lisserbroek',
+    budgetOptions: ['€75 – €100', '€100 – €140', '€140 – €180', '€180+'],
+  },
+  {
+    id: 'basket-hortensia-roze',
+    category: 'bloembasket',
+    title: 'Roze Hortensia Bloemenmand',
+    subtitle: 'Bloembasket · Cadeau & kraamfeest',
+    description: '',
+    image: '/assets/aistudio/IMG_1048_7982ea86.jpeg',
+    priceType: 'starting',
+    startingPriceKey: 'manden',
+    note: 'Inclusief gepersonaliseerd lint naar wens',
+    budgetOptions: ['€75 – €100', '€100 – €140', '€140 – €180', '€180+'],
+  },
+  {
+    id: 'basket-wit-anthurium',
+    category: 'bloembasket',
+    title: 'Witte Hortensia & Anthurium Mand',
+    subtitle: 'Bloembasket · Luxe uitvoering',
+    description: '',
+    image: '/assets/aistudio/IMG_1050_abb6be99.jpeg',
+    priceType: 'starting',
+    startingPriceKey: 'manden',
+    note: 'Ook met persoonlijke tekst',
+    budgetOptions: ['€75 – €100', '€100 – €140', '€140 – €180', '€180+'],
+  },
+
+  // Eid Bloemen
+  {
+    id: 'eid-feest-boeket',
+    category: 'eidbloemen',
+    title: 'Eid Feestboeket met Lint',
+    subtitle: 'Eid Bloemen · Feestelijke tinten',
+    description: '',
+    image: '/assets/aistudio/IMG_1078_485ecc00.jpeg',
+    priceType: 'starting',
+    startingPriceKey: 'mixed',
+    note: 'Afgewerkt met Eid Mubarak lint',
+    budgetOptions: ['€55 – €80', '€80 – €120', '€120 – €160', '€160+'],
+  },
+  {
+    id: 'eid-bloemenmand',
+    category: 'eidbloemen',
+    title: 'Eid Bloemenmand',
+    subtitle: 'Eid Bloemen · Rijk gevuld cadeau',
+    description: '',
+    image: '/assets/aistudio/IMG_1050_abb6be99.jpeg',
+    priceType: 'starting',
+    startingPriceKey: 'manden',
+    note: 'Afhalen op afspraak in Lisserbroek',
+    budgetOptions: ['€75 – €100', '€100 – €140', '€140 – €180', '€180+'],
+  },
+
+  // Moederdag
+  {
+    id: 'moederdag-mand',
+    category: 'moederdag',
+    title: 'Moederdag Bloemenmand',
+    subtitle: 'Moederdag · Liefdevol gebaar',
+    description: '',
+    image:
+      '/assets/aistudio/temp_image_B27FF6DC-883F-4046-91C4-5668A129647B_060e6d45.jpeg',
+    priceType: 'starting',
+    startingPriceKey: 'manden',
+    note: 'Met persoonlijke boodschap op lint',
+    budgetOptions: ['€75 – €100', '€100 – €140', '€140 – €180', '€180+'],
+  },
+  {
+    id: 'moederdag-pastel-boeket',
+    category: 'moederdag',
+    title: 'Moederdag Pastel Boeket',
+    subtitle: 'Moederdag · Zachte voorjaarstinten',
+    description: '',
+    image: '/assets/aistudio/IMG_1042_8f962426.jpeg',
+    priceType: 'starting',
+    startingPriceKey: 'mixed',
+    note: 'Afhalen op afspraak in Lisserbroek',
+    budgetOptions: ['€55 – €80', '€80 – €120', '€120 – €160', '€160+'],
+  },
+
+  // Valentijnsdag
+  {
+    id: 'valentijn-rode-rozen',
+    category: 'valentijnsdag',
+    title: 'Valentijnsdag Rode Rozen',
+    subtitle: 'Valentijnsdag · Romantische editie',
+    description: '',
+    image: '/assets/aistudio/IMG_1076_cfcbf239.jpeg',
+    priceType: 'starting',
+    startingPriceKey: 'mixed',
+    note: 'Ook met sluier of liefdeslint',
+    budgetOptions: ['€65 – €120', '€120 – €175', '€175 – €245', '€245+'],
+  },
+  {
+    id: 'valentijn-parel-sluier',
+    category: 'valentijnsdag',
+    title: 'Valentijnsboeket met Sluier & Initialen',
+    subtitle: 'Valentijnsdag · Luxe afwerking',
+    description: '',
+    image: '/assets/aistudio/IMG_1086_6c85d18f.jpeg',
+    priceType: 'starting',
+    startingPriceKey: 'mixed',
+    note: 'Gepersonaliseerd naar wens',
+    budgetOptions: ['€95 – €145', '€145 – €210', '€210+'],
+  },
 ];
 
 export type LookbookCategory =
@@ -486,7 +631,8 @@ export type LookbookCategory =
   | 'trosrozen'
   | 'mixed'
   | 'extras'
-  | 'bruiloften';
+  | 'bruiloften'
+  | OccasionId;
 
 export interface LookbookPhoto {
   id: string;
@@ -661,7 +807,7 @@ export const LOOKBOOK_PHOTOS: LookbookPhoto[] = [
   {
     id: 'lb-21',
     src: '/assets/aistudio/IMG_1084_df8a57e0.jpeg',
-    title: 'Kleurrijke Trosrozen Mix',
+    title: 'Wit, Fuchsia & Perzik Trosrozen',
     category: 'trosrozen',
     categoryLabel: 'Trosrozen',
     detail: 'Witte, koraalroze en magenta trosrozen met blauwe details',
@@ -753,6 +899,14 @@ export const LOOKBOOK_PHOTOS: LookbookPhoto[] = [
     category: 'mixed',
     categoryLabel: 'Mixed Bouquets',
     detail: 'Zachte champagne- en oudroze tinten in wit papier',
+  },
+  {
+    id: 'lb-33a',
+    src: '/assets/aistudio/lelie_boeket_insta.jpg',
+    title: 'Roze Lelies, Rozen & Gipskruid',
+    category: 'mixed',
+    categoryLabel: 'Mixed Bouquets',
+    detail: 'Rijk gemengd boeket met roze lelies, blush rozen, matthiola en gipskruid',
   },
   {
     id: 'lb-33',
@@ -930,6 +1084,86 @@ export const LOOKBOOK_PHOTOS: LookbookPhoto[] = [
     categoryLabel: 'Bruiloften',
     detail: 'Fijne portierdecoratie met oudroze rozen, gipskruid en wit lint',
   },
+  {
+    id: 'lb-53',
+    src: '/assets/aistudio/IMG_1097_7034ec4e.jpeg',
+    title: 'Duo Bloemenmanden',
+    category: 'bloembasket',
+    categoryLabel: 'Bloembasket',
+    detail: 'Rieten bloemenmanden met satijnen strik op maat',
+  },
+  {
+    id: 'lb-54',
+    src: '/assets/aistudio/IMG_1047_d7e8ab70.jpeg',
+    title: 'Kraamcadeau Bloemenmand',
+    category: 'bloembasket',
+    categoryLabel: 'Bloembasket',
+    detail: 'Hortensia’s en anthuriums in luxe rieten mand',
+  },
+  {
+    id: 'lb-55',
+    src: '/assets/aistudio/IMG_1078_485ecc00.jpeg',
+    title: 'Feestelijk Eid Boeket',
+    category: 'eidbloemen',
+    categoryLabel: 'Eid Bloemen',
+    detail: 'Pastelbloemen met feestelijk lint en parel-afwerking',
+  },
+  {
+    id: 'lb-56',
+    src: '/assets/aistudio/temp_image_B27FF6DC-883F-4046-91C4-5668A129647B_060e6d45.jpeg',
+    title: 'Moederdag Bloemenmand',
+    category: 'moederdag',
+    categoryLabel: 'Moederdag Bloemen',
+    detail: 'Witte hortensia’s, roze rozen en persoonlijk lint voor mama',
+  },
+  {
+    id: 'lb-57',
+    src: '/assets/aistudio/IMG_1076_cfcbf239.jpeg',
+    title: 'Valentijnsdag XL Rode Rozen',
+    category: 'valentijnsdag',
+    categoryLabel: 'Valentijnsdagbloemen',
+    detail: 'Dieprode rozen met satijnen lint en romantische boodschap',
+  },
+  {
+    id: 'lb-58',
+    src: '/assets/aistudio/IMG_1048_7982ea86.jpeg',
+    title: 'Roze Hortensia Bloemenmand',
+    category: 'bloembasket',
+    categoryLabel: 'Bloembasket',
+    detail: 'Volle roze hortensiamand met satijnen felicitatielint',
+  },
+  {
+    id: 'lb-59',
+    src: '/assets/aistudio/IMG_1050_abb6be99.jpeg',
+    title: 'Witte Hortensia & Groene Anthurium',
+    category: 'bloembasket',
+    categoryLabel: 'Bloembasket',
+    detail: 'Bloemenmand met paarse allium en persoonlijke boodschap',
+  },
+  {
+    id: 'lb-60',
+    src: '/assets/aistudio/IMG_1050_abb6be99.jpeg',
+    title: 'Eid Bloemenmand Wit & Groen',
+    category: 'eidbloemen',
+    categoryLabel: 'Eid Bloemen',
+    detail: 'Luxe bloemenmand afgewerkt met persoonlijk Eid-lint',
+  },
+  {
+    id: 'lb-61',
+    src: '/assets/aistudio/IMG_1042_8f962426.jpeg',
+    title: 'Moederdag Boeket Hortensia & Rozen',
+    category: 'moederdag',
+    categoryLabel: 'Moederdag Bloemen',
+    detail: 'Witte hortensia’s en zachtroze trosrozen met lint',
+  },
+  {
+    id: 'lb-62',
+    src: '/assets/aistudio/IMG_1086_6c85d18f.jpeg',
+    title: 'Valentijnsboeket met Sluier & Initialen',
+    category: 'valentijnsdag',
+    categoryLabel: 'Valentijnsdagbloemen',
+    detail: 'Rode rozen met gipskruid initialen en witte parel-sluier',
+  },
 ];
 
 export const WEDDING_GALLERY: WeddingGalleryItem[] = [
@@ -950,22 +1184,102 @@ export const WEDDING_GALLERY: WeddingGalleryItem[] = [
     title: 'Trouwauto Portier Corsage',
   },
   {
-    src: '/assets/aistudio/IMG_1095_efed392d.jpeg',
-    title: 'Avondceremonie Bruidsboeket',
-  },
-  {
     src: '/assets/aistudio/IMG_1046_8de95aff.jpeg',
     title: 'Detail Handgebonden Bruidsboeket',
   },
 ];
 
+export const DEFAULT_OCCASIONS: SpecialOccasionItem[] = [
+  {
+    id: 'bloembasket',
+    title: 'Bloembasket',
+    subtitle: 'Rijk gevulde bloemenmand · Op maat',
+    description:
+      'Luxe rieten mand gevuld met verse seizoensbloemen zoals hortensia’s, anthuriums en rozen, afgewerkt met een breed satijnen lint.',
+    startingPrice: 75,
+    imageSrc: '/assets/aistudio/IMG_1097_7034ec4e.jpeg',
+    visible: true,
+    budgetOptions: ['€75 – €100', '€100 – €140', '€140 – €180', '€180+'],
+  },
+  {
+    id: 'eidbloemen',
+    title: 'Eid Bloemen',
+    subtitle: 'Feestelijk cadeau · Inclusief Eid Mubarak lint',
+    description:
+      'Speciale Eid-boeketten en bloemenmanden in zachte of feestelijke tinten, persoonlijk afgewerkt met een Eid Mubarak lint.',
+    startingPrice: 55,
+    imageSrc: '/assets/aistudio/IMG_1078_485ecc00.jpeg',
+    visible: false,
+    budgetOptions: ['€55 – €80', '€80 – €120', '€120 – €160', '€160+'],
+  },
+  {
+    id: 'moederdag',
+    title: 'Moederdag Bloemen',
+    subtitle: 'Liefdevol gebaar · Boeketten & manden',
+    description:
+      'Zachte voorjaarstinten en rijke bloemenmanden om moeders in het zonnetje te zetten, met een persoonlijke boodschap op het lint.',
+    startingPrice: 55,
+    imageSrc:
+      '/assets/aistudio/temp_image_B27FF6DC-883F-4046-91C4-5668A129647B_060e6d45.jpeg',
+    visible: false,
+    budgetOptions: ['€55 – €80', '€80 – €120', '€120 – €160', '€160+'],
+  },
+  {
+    id: 'valentijnsdag',
+    title: 'Valentijnsdagbloemen',
+    subtitle: 'Romantische editie · Rode & blush rozen',
+    description:
+      'Dieprode en zachtroze rozenboeketten, eventueel met een luxe tule sluier, gipskruid naam of persoonlijk liefdeslint.',
+    startingPrice: 65,
+    imageSrc: '/assets/aistudio/IMG_1076_cfcbf239.jpeg',
+    visible: false,
+    budgetOptions: ['€65 – €120', '€120 – €175', '€175 – €245', '€245+'],
+  },
+];
+
+export const DEFAULT_REVIEWS: ReviewItem[] = [
+  {
+    id: 'rev-1',
+    author: 'Sarah',
+    occasion: '100 Rode Rozen met lint',
+    text: 'Prachtig boeket en zo mooi verpakt! Het lint met eigen tekst maakte het cadeau helemaal compleet.',
+  },
+  {
+    id: 'rev-2',
+    author: 'Amina & Bilal',
+    occasion: 'Verlovingsboeket',
+    text: 'De kleuren en details waren precies zoals we hoopten. Je merkt dat elk boeket met zoveel aandacht wordt gemaakt.',
+  },
+  {
+    id: 'rev-3',
+    author: 'Nadia',
+    occasion: 'Bloemenmand cadeau',
+    text: 'Een schitterende bloemenmand als kraamcadeau besteld. De bloemen bleven ontzettend lang mooi vers.',
+  },
+  {
+    id: 'rev-4',
+    author: 'Yasmin',
+    occasion: 'Bruidsboeket & trouwauto',
+    text: 'Mijn bruidsboeket en de bloemen voor de auto waren adembenemend. Fijn en snel contact vooraf.',
+  },
+];
+
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
-  heroSubtitle: 'The Art of Floral Elegance',
+  heroSubtitle: 'Where every bloom tells a story',
   heroCtaLabel: 'STEL BOEKET SAMEN',
-  orderChannel: 'instagram',
+  orderChannel: 'whatsapp',
   whatsappNumber: '',
   logoSrc: LOGO_PATH,
   aboutPhotoSrc: '/assets/aistudio/IMG_1058_45dff6db.jpeg',
+  availability: {
+    trosrozenAvailable: false,
+    trosrozenNote: 'Momenteel niet beschikbaar',
+    pioenenAvailable: false,
+    pioenenNote:
+      'Seizoensgebonden · Voorjaar / Zomer (momenteel niet beschikbaar)',
+  },
+  occasions: DEFAULT_OCCASIONS,
+  reviews: DEFAULT_REVIEWS,
   homepageCards: [
     {
       id: 'card-rozen',
@@ -985,7 +1299,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       id: 'card-mixed',
       targetPage: 'mixed',
       label: 'Mixed Bouquets',
-      sublabel: 'Pioenen, calla & manden',
+      sublabel: 'Pioenen, lelies, calla & manden',
       imageSrc: '/assets/aistudio/IMG_1079_bfcd2533.jpeg',
     },
     {
@@ -1012,6 +1326,10 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     brandTitle: 'MIRA',
     brandTitleItalic: 'Blooms',
     navCtaLabel: 'Stel een vraag',
+    reviewsHeading: 'Kind words from you',
+    reviewsSubheading: 'Ervaringen van klanten die een boeket of bloemenmand lieten samenstellen',
+    occasionsHeading: 'Seizoen & Gelegenheden',
+    occasionsSubheading: 'Speciale collecties en bloemenmanden voor bijzondere momenten',
     about: {
       eyebrow: 'Het verhaal achter MIRA Blooms',
       heading: 'Passie voor bloemen, aandacht voor elk detail',
@@ -1023,7 +1341,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       pickupValue: 'Lisserbroek',
       pickupNote: 'Uitsluitend afhalen op afspraak',
       orderLabel: 'Bestellen',
-      orderNote: '@mirabloomsnl · Direct persoonlijk contact',
+      orderNote: 'WhatsApp · Direct persoonlijk contact',
       qualityLabel: 'Kwaliteit',
       qualityValue: 'Dagvers ingekocht',
       qualityNote: 'Elk boeket wordt vers op bestelling gemaakt',
@@ -1040,19 +1358,40 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         'Meerdere volle bloemknoppen op één steel in zachte pastel- of feestelijke tinten. Omdat soorten en beschikbaarheid per veilingdag verschillen, kies je eenvoudig een stijl en jouw gewenste budget.',
       mixedTitle: 'Mixed Bouquets & Bloemenmanden',
       mixedDescription:
-        'Gemengde boeketten met seizoensbloemen zoals pioenrozen, calla lelies, hortensia’s en luxe bloemenmanden. Samengesteld op basis van jouw wensen en richtbudget.',
+        'Stel hieronder zelf jouw Mixed Bouquet samen op basis van kleurenpalet, budget en extra’s, of laat je inspireren door een van de voorbeelden.',
       extrasTitle: 'Losse Sluier & Gepersonaliseerd Lint',
       extrasDescription:
         'Wil je een eigen boeket of cadeau persoonlijk afmaken? Onze tule sluiers en bedrukte satijnen linten zijn zowel los als direct bij een boeket te bestellen.',
       bruiloftenTitle: 'Bruiloften & Special Occasions',
       bruiloftenDescription:
-        'Handgebonden bruidsboeketten, bloemstukken voor op de trouwauto en stijlvolle tafeldecoraties. Alles wordt op aanvraag afgestemd op jullie dag en inspiratiefoto’s.',
+        'Handgebonden bruidsboeketten, corsages, bloemstukken voor op de trouwauto en stijlvolle tafeldecoraties. Alles wordt op aanvraag afgestemd op jullie dag en inspiratiefoto’s.',
       bruiloftenFormTitle: 'Aanvraagformulier bruidswerk & events',
       bruiloftenFormDescription:
         'Vul je gegevens en wensen in. Je aanvraag wordt overzichtelijk klaargezet voor de chat, waar je ook direct inspiratiefoto’s kunt meesturen.',
       portfolioTitle: 'Alle Creaties',
       portfolioDescription:
         'Klik op een foto om het boeket van dichtbij te bekijken of direct een vergelijkbare stijl aan te vragen.',
+    },
+    termsAndCare: {
+      pageTitle: 'Algemene Voorwaarden & Bloemverzorging',
+      pageSubtitle:
+        'Alles over de verzorging van jouw verse bloemen en onze werkwijze bij MIRA Blooms in Lisserbroek.',
+      careTitle: 'Tips voor bloemverzorging',
+      careTips: [
+        'Snijd de stelen bij thuiskomst ongeveer 1 tot 2 cm schuin af met een schoon, scherp mesje (liever geen schaar).',
+        'Gebruik een schone vaas met vers, koel kraanwater en verwijder eventuele bladeren die onder de waterlijn komen.',
+        'Ververs het water om de 2 tot 3 dagen en snijd de stelen opnieuw een klein stukje schuin aan voor een langere bloeitijd.',
+        'Zet het boeket niet op de tocht, in de felle zon, naast een verwarming of direct naast een fruitschaal (rijpend fruit versnelt het verwelken).',
+        'Bij bloemenmanden zit het steekschuim in water: geef om de dag voorzichtig een klein scheutje water in het midden van de mand.',
+      ],
+      termsTitle: 'Algemene voorwaarden',
+      termsItems: [
+        'Alle boeketten en bloemstukken worden dagvers en speciaal op bestelling gemaakt. Uitsluitend afhalen op afspraak in Lisserbroek.',
+        'Bloemen zijn een natuurproduct: kleuren, vormen en beschikbaarheid kunnen per veilingdag en seizoen licht variëren (zoals pioenrozen in het voorjaar/zomer).',
+        'Bijzondere kleuren en gepersonaliseerde linten, sluiers of gipskruid-namen worden in overleg vooraf vastgelegd. Na akkoord op maatwerk is kosteloos annuleren kort voor de afhaaldatum niet mogelijk in verband met verse inkoop.',
+        'Seizoenspieken zoals Valentijnsdag en Moederdag kennen aangepaste inkoop- en verkoopprijzen.',
+        'Toch niet helemaal tevreden over de versheid bij ontvangst? Laat het ons binnen 24 uur na afhalen weten met een duidelijke foto, dan kijken we direct met je mee naar een passende oplossing.',
+      ],
     },
     footer: {
       description:
@@ -1107,11 +1446,17 @@ export function formatEuro(amount: number): string {
 }
 
 export function normalizeWhatsAppNumber(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
+  let digits = raw.replace(/\D/g, '');
   if (!digits) return '';
-  if (digits.startsWith('00')) return digits.slice(2);
-  if (digits.startsWith('06') && digits.length === 10) {
-    return `31${digits.slice(1)}`;
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+  if (digits.startsWith('3106')) {
+    digits = `316${digits.slice(4)}`;
+  } else if (digits.startsWith('06') && digits.length === 10) {
+    digits = `31${digits.slice(1)}`;
+  } else if (digits.startsWith('6') && digits.length === 9) {
+    digits = `31${digits}`;
   }
   return digits;
 }
@@ -1124,11 +1469,14 @@ export function isWhatsAppConfigured(siteConfig: SiteConfig): boolean {
 }
 
 export function buildOrderChatUrl(siteConfig: SiteConfig, message: string): string {
+  if (siteConfig.orderChannel === 'instagram') {
+    return INSTAGRAM_DM_URL;
+  }
   const waDigits = normalizeWhatsAppNumber(siteConfig.whatsappNumber);
-  if (siteConfig.orderChannel === 'whatsapp' && waDigits.length >= 9) {
+  if (waDigits.length >= 9) {
     return `https://wa.me/${waDigits}?text=${encodeURIComponent(message)}`;
   }
-  return INSTAGRAM_DM_URL;
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
 
 export function copyOrderText(text: string): void {

@@ -8,6 +8,7 @@ import { Footer } from './components/Footer';
 import { HomePage } from './components/HomePage';
 import { Navbar } from './components/Navbar';
 import { RoseConfigurator } from './components/RoseConfigurator';
+import { TermsCarePage } from './components/TermsCarePage';
 import { WeddingSection } from './components/WeddingSection';
 import {
   copyOrderText,
@@ -18,7 +19,8 @@ import {
   SiteConfig,
 } from './data/catalog';
 
-const STORAGE_KEY = 'mirablooms_site_config_v2';
+const STORAGE_KEY = 'mirablooms_site_config_v3';
+const PREV_STORAGE_KEY = 'mirablooms_site_config_v2';
 
 const VALID_PAGES: PageId[] = [
   'home',
@@ -28,66 +30,219 @@ const VALID_PAGES: PageId[] = [
   'extras',
   'bruiloften',
   'over-mira',
+  'voorwaarden',
+  'bloembasket',
+  'eidbloemen',
+  'moederdag',
+  'valentijnsdag',
 ];
+
+const SEASONAL_CATEGORY_IDS = [
+  'bloembasket',
+  'eidbloemen',
+  'moederdag',
+  'valentijnsdag',
+] as const;
 
 function getInitialPage(): PageId {
   const hash = window.location.hash.replace('#', '') as PageId;
   return VALID_PAGES.includes(hash) ? hash : 'home';
 }
 
+const LEGACY_MIXED_DESCRIPTIONS = new Set([
+  'Zachte, volle pioenrozen in blush, ivoor of diep-magenta. Beschikbaar in het pioenenseizoen, samengesteld op jouw gewenste budget.',
+  'Een artistieke mix van zachtroze calla lelies, gele craspedia, anjers en crème tuinrozen. Strak gebonden in botergeel of linnen papier.',
+  'Luchtige witte en roze lelies gecombineerd met tientallen zachtroze en crème rozen, matthiola en fijn gipskruid.',
+  'Dieproze calla lelies, pluimastilbe en donkerrode trosrozen in contrasterend matzwart papier.',
+  'Volle witte hortensia’s gecombineerd met zachtroze trosrozen en het kenmerkende MIRA Blooms lint.',
+  'Rijk gevulde mand met hortensia’s, anthuriums, allium en trosrozen, afgewerkt met een lange satijnen strik met eigen tekst.',
+  'Vol en romantisch boeket van fijne crèmewitte en zachtroze trosrozen, speels verpakt in mat linnen papier.',
+  'Rijke variëteiten met volle rozenknoppen in poederroze en lila tinten, strak gewikkeld in crisp wit papier.',
+  'Uitbundig boeket vol witte, roze en diep-fuchsia trosrozen met subtiele accenten. Ideaal voor verloving, Eid of felicitaties.',
+  'Zachte perzik- en roze trosrozen afgewerkt met een met parels bezette tule rand en goudkleurig gelegenheidslint.',
+  'Romantische blush en witte trosrozen in zachtroze papier met een handgevormde naam in gipskruid.',
+  'Indrukwekkend XL boeket van witte, roze en rode trosrozen afgewerkt met satijnen lint en datum.',
+]);
+
+const LEGACY_MIXED_PAGE_DESC =
+  'Gemengde boeketten met seizoensbloemen zoals pioenrozen, lelies, calla lelies, hortensia’s en luxe bloemenmanden. Samengesteld op basis van jouw wensen en richtbudget.';
+
+const LEGACY_WINTERSTOP_NOTE =
+  'Momenteel niet beschikbaar (winterstop bij de kweker)';
+
+function hydrateSiteConfig(): SiteConfig {
+  try {
+    const savedV3 = localStorage.getItem(STORAGE_KEY);
+    if (savedV3) {
+      const parsed = JSON.parse(savedV3) as Partial<SiteConfig>;
+      const baseHydratedCatalog = parsed.catalogItems?.length
+        ? parsed.catalogItems
+            .filter((item) => item.id !== 'mixed-bloemenmand')
+            .map((item) => {
+              if (
+                (item.category === 'mixed' || item.category === 'trosrozen') &&
+                LEGACY_MIXED_DESCRIPTIONS.has(item.description)
+              ) {
+                const freshMatch = DEFAULT_SITE_CONFIG.catalogItems.find(
+                  (d) => d.id === item.id
+                );
+                return {
+                  ...item,
+                  subtitle: freshMatch?.subtitle ?? item.subtitle,
+                  description: '',
+                };
+              }
+              return item;
+            })
+        : DEFAULT_SITE_CONFIG.catalogItems;
+
+      const missingSeasonalCatalog = SEASONAL_CATEGORY_IDS.flatMap((catId) =>
+        baseHydratedCatalog.some((item) => item.category === catId)
+          ? []
+          : DEFAULT_SITE_CONFIG.catalogItems.filter(
+              (item) => item.category === catId
+            )
+      );
+
+      const hydratedCatalog = [...baseHydratedCatalog, ...missingSeasonalCatalog];
+
+      const baseLookbookPhotos = parsed.lookbookPhotos?.length
+        ? parsed.lookbookPhotos
+        : DEFAULT_SITE_CONFIG.lookbookPhotos;
+
+      const missingSeasonalPhotos = SEASONAL_CATEGORY_IDS.flatMap((catId) =>
+        baseLookbookPhotos.some((photo) => photo.category === catId)
+          ? []
+          : DEFAULT_SITE_CONFIG.lookbookPhotos.filter(
+              (photo) => photo.category === catId
+            )
+      );
+
+      const hydratedLookbookPhotos = [
+        ...baseLookbookPhotos,
+        ...missingSeasonalPhotos,
+      ].map((photo) => {
+        if (photo.category === 'moederdag' && photo.categoryLabel === 'Moederdag') {
+          return { ...photo, categoryLabel: 'Moederdag Bloemen' };
+        }
+        if (
+          photo.category === 'valentijnsdag' &&
+          photo.categoryLabel === 'Valentijnsdag'
+        ) {
+          return { ...photo, categoryLabel: 'Valentijnsdagbloemen' };
+        }
+        return photo;
+      });
+
+      const hydratedMixedDesc =
+        parsed.texts?.pages?.mixedDescription === LEGACY_MIXED_PAGE_DESC
+          ? DEFAULT_SITE_CONFIG.texts.pages.mixedDescription
+          : parsed.texts?.pages?.mixedDescription ??
+            DEFAULT_SITE_CONFIG.texts.pages.mixedDescription;
+
+      const hydratedTrosNote =
+        parsed.availability?.trosrozenNote === LEGACY_WINTERSTOP_NOTE
+          ? DEFAULT_SITE_CONFIG.availability.trosrozenNote
+          : parsed.availability?.trosrozenNote ??
+            DEFAULT_SITE_CONFIG.availability.trosrozenNote;
+
+      const hydratedOrderNote =
+        parsed.texts?.about?.orderNote ===
+        '@mirabloomsnl · Direct persoonlijk contact'
+          ? DEFAULT_SITE_CONFIG.texts.about.orderNote
+          : parsed.texts?.about?.orderNote ??
+            DEFAULT_SITE_CONFIG.texts.about.orderNote;
+
+      const hydratedOccasions = (
+        parsed.occasions?.length
+          ? parsed.occasions
+          : DEFAULT_SITE_CONFIG.occasions
+      ).map((occ) => {
+        if (occ.id === 'moederdag' && occ.title === 'Moederdag') {
+          return { ...occ, title: 'Moederdag Bloemen' };
+        }
+        if (occ.id === 'valentijnsdag' && occ.title === 'Valentijnsdag') {
+          return { ...occ, title: 'Valentijnsdagbloemen' };
+        }
+        return occ;
+      });
+
+      return {
+        ...DEFAULT_SITE_CONFIG,
+        ...parsed,
+        orderChannel:
+          parsed.orderChannel === 'instagram' && !parsed.whatsappNumber
+            ? 'whatsapp'
+            : parsed.orderChannel ?? 'whatsapp',
+        logoSrc: parsed.logoSrc || DEFAULT_SITE_CONFIG.logoSrc,
+        aboutPhotoSrc: parsed.aboutPhotoSrc || DEFAULT_SITE_CONFIG.aboutPhotoSrc,
+        availability: {
+          ...DEFAULT_SITE_CONFIG.availability,
+          ...parsed.availability,
+          trosrozenNote: hydratedTrosNote,
+        },
+        occasions: hydratedOccasions,
+        reviews: Array.isArray(parsed.reviews)
+          ? parsed.reviews
+          : DEFAULT_SITE_CONFIG.reviews,
+        homepageCards: parsed.homepageCards?.length
+          ? parsed.homepageCards
+          : DEFAULT_SITE_CONFIG.homepageCards,
+        roseColors: parsed.roseColors?.length
+          ? parsed.roseColors
+          : DEFAULT_SITE_CONFIG.roseColors,
+        catalogItems: hydratedCatalog,
+        weddingGallery: parsed.weddingGallery?.length
+          ? parsed.weddingGallery
+          : DEFAULT_SITE_CONFIG.weddingGallery,
+        lookbookPhotos: hydratedLookbookPhotos,
+        prices: parsed.prices ?? DEFAULT_SITE_CONFIG.prices,
+        texts: {
+          ...DEFAULT_SITE_CONFIG.texts,
+          ...parsed.texts,
+          about: {
+            ...DEFAULT_SITE_CONFIG.texts.about,
+            ...parsed.texts?.about,
+            orderNote: hydratedOrderNote,
+          },
+          pages: {
+            ...DEFAULT_SITE_CONFIG.texts.pages,
+            ...parsed.texts?.pages,
+            mixedDescription: hydratedMixedDesc,
+          },
+          termsAndCare: {
+            ...DEFAULT_SITE_CONFIG.texts.termsAndCare,
+            ...parsed.texts?.termsAndCare,
+          },
+          footer: {
+            ...DEFAULT_SITE_CONFIG.texts.footer,
+            ...parsed.texts?.footer,
+          },
+        },
+      };
+    }
+
+    // Preserve WhatsApp number, channel and pricing from v2 while loading updated catalog defaults
+    const savedV2 = localStorage.getItem(PREV_STORAGE_KEY);
+    if (savedV2) {
+      const parsedV2 = JSON.parse(savedV2) as Partial<SiteConfig>;
+      return {
+        ...DEFAULT_SITE_CONFIG,
+        orderChannel: parsedV2.orderChannel ?? DEFAULT_SITE_CONFIG.orderChannel,
+        whatsappNumber:
+          parsedV2.whatsappNumber ?? DEFAULT_SITE_CONFIG.whatsappNumber,
+        prices: parsedV2.prices ?? DEFAULT_SITE_CONFIG.prices,
+      };
+    }
+  } catch {
+    // Ignore storage errors and fall back to default config
+  }
+  return DEFAULT_SITE_CONFIG;
+}
+
 export default function App() {
   const [currentPage, setCurrentPage] = useState<PageId>(getInitialPage);
-
-  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as Partial<SiteConfig>;
-        return {
-          ...DEFAULT_SITE_CONFIG,
-          ...parsed,
-          logoSrc: parsed.logoSrc || DEFAULT_SITE_CONFIG.logoSrc,
-          aboutPhotoSrc: parsed.aboutPhotoSrc || DEFAULT_SITE_CONFIG.aboutPhotoSrc,
-          homepageCards: parsed.homepageCards?.length
-            ? parsed.homepageCards
-            : DEFAULT_SITE_CONFIG.homepageCards,
-          roseColors: parsed.roseColors?.length
-            ? parsed.roseColors
-            : DEFAULT_SITE_CONFIG.roseColors,
-          catalogItems: parsed.catalogItems?.length
-            ? parsed.catalogItems
-            : DEFAULT_SITE_CONFIG.catalogItems,
-          weddingGallery: parsed.weddingGallery?.length
-            ? parsed.weddingGallery
-            : DEFAULT_SITE_CONFIG.weddingGallery,
-          lookbookPhotos: parsed.lookbookPhotos?.length
-            ? parsed.lookbookPhotos
-            : DEFAULT_SITE_CONFIG.lookbookPhotos,
-          prices: parsed.prices ?? DEFAULT_SITE_CONFIG.prices,
-          texts: {
-            ...DEFAULT_SITE_CONFIG.texts,
-            ...parsed.texts,
-            about: {
-              ...DEFAULT_SITE_CONFIG.texts.about,
-              ...parsed.texts?.about,
-            },
-            pages: {
-              ...DEFAULT_SITE_CONFIG.texts.pages,
-              ...parsed.texts?.pages,
-            },
-            footer: {
-              ...DEFAULT_SITE_CONFIG.texts.footer,
-              ...parsed.texts?.footer,
-            },
-          },
-        };
-      }
-    } catch {
-      // Ignore storage errors and fall back to default config
-    }
-    return DEFAULT_SITE_CONFIG;
-  });
-
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(hydrateSiteConfig);
   const [toastTitle, setToastTitle] = useState<string | null>(null);
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
 
@@ -123,8 +278,7 @@ export default function App() {
 
   const handleDirectOrder = useCallback(
     (title: string, message: string) => {
-      if (isWhatsAppConfigured(siteConfig)) {
-        // WhatsApp pre-fills the message directly via ?text=... in the link
+      if (siteConfig.orderChannel !== 'instagram') {
         return;
       }
       copyOrderText(message);
@@ -133,7 +287,25 @@ export default function App() {
         setToastTitle((prev) => (prev === title ? null : prev));
       }, 6000);
     },
-    [siteConfig]
+    [siteConfig.orderChannel]
+  );
+
+  const handleAddReview = useCallback(
+    (author: string, occasion: string, text: string) => {
+      setSiteConfig((prev) => ({
+        ...prev,
+        reviews: [
+          {
+            id: `rev-${Date.now()}`,
+            author,
+            occasion: occasion || 'Boeket op maat',
+            text,
+          },
+          ...prev.reviews,
+        ],
+      }));
+    },
+    []
   );
 
   return (
@@ -147,7 +319,11 @@ export default function App() {
 
       <main className="flex-1">
         {currentPage === 'home' && (
-          <HomePage siteConfig={siteConfig} onNavigate={navigateTo} />
+          <HomePage
+            siteConfig={siteConfig}
+            onNavigate={navigateTo}
+            onAddReview={handleAddReview}
+          />
         )}
 
         {currentPage === 'rozenboeketten' && (
@@ -167,9 +343,13 @@ export default function App() {
           />
         )}
 
-        {currentPage === 'mixed' && (
+        {(currentPage === 'mixed' ||
+          currentPage === 'bloembasket' ||
+          currentPage === 'eidbloemen' ||
+          currentPage === 'moederdag' ||
+          currentPage === 'valentijnsdag') && (
           <CollectionPage
-            mode="mixed"
+            mode={currentPage}
             siteConfig={siteConfig}
             onNavigate={navigateTo}
             onSubmitOrder={handleDirectOrder}
@@ -199,6 +379,10 @@ export default function App() {
             onSubmitOrder={handleDirectOrder}
           />
         )}
+
+        {currentPage === 'voorwaarden' && (
+          <TermsCarePage siteConfig={siteConfig} onNavigate={navigateTo} />
+        )}
       </main>
 
       <Footer
@@ -219,7 +403,7 @@ export default function App() {
               Besteltekst gekopieerd ({toastTitle})
             </p>
             <p className="mt-0.5 text-[#D8D1C7]">
-              Instagram ondersteunt geen automatisch vooringevulde tekst — plak de tekst in de chat met @{INSTAGRAM_HANDLE} en druk op verzenden.
+              Plak de tekst in de chat met @{INSTAGRAM_HANDLE} en druk op verzenden.
             </p>
           </div>
         </div>

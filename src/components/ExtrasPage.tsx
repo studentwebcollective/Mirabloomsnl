@@ -103,7 +103,7 @@ export function ExtrasPage({
             return (
               <div
                 key={item.id}
-                className="grid grid-cols-1 overflow-hidden rounded-lg border border-[#E6E0D8] bg-white sm:grid-cols-12"
+                className="grid grid-cols-1 overflow-hidden rounded-lg bg-white sm:grid-cols-12"
               >
                 <div className="bg-[#EDE7DF] sm:col-span-5">
                   <img
@@ -128,7 +128,7 @@ export function ExtrasPage({
                     </p>
 
                     {isVeil ? (
-                      <div className="mt-4">
+                      <div className="mt-4 min-w-0">
                         <label
                           htmlFor="los-sluier-tekst"
                           className="block text-xs font-medium uppercase tracking-wider text-[#57504B]"
@@ -141,12 +141,12 @@ export function ExtrasPage({
                           value={standaloneVeilText}
                           onChange={(e) => setStandaloneVeilText(e.target.value)}
                           placeholder="Bijv. Happy birthday of Will you marry me"
-                          className="mt-1.5 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#1D1917] placeholder:text-[#9A9088] focus:border-[#5C1B28] focus:outline-none"
+                          className="mt-1.5 h-11 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3.5 text-sm text-[#1D1917] placeholder:text-[#9A9088] focus:border-[#5C1B28] focus:outline-none"
                         />
                       </div>
                     ) : (
-                      <div className="mt-4 space-y-3">
-                        <div>
+                      <div className="mt-4 space-y-4">
+                        <div className="min-w-0">
                           <label
                             htmlFor="los-lint-kleur"
                             className="block text-xs font-medium uppercase tracking-wider text-[#57504B]"
@@ -157,7 +157,7 @@ export function ExtrasPage({
                             id="los-lint-kleur"
                             value={standaloneRibbonColor}
                             onChange={(e) => setStandaloneRibbonColor(e.target.value)}
-                            className="mt-1.5 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#1D1917] focus:border-[#5C1B28] focus:outline-none"
+                            className="mt-1.5 h-11 w-full min-w-0 appearance-none rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3.5 text-sm text-[#1D1917] focus:border-[#5C1B28] focus:outline-none"
                           >
                             <option>Wit satijn met gouden letters</option>
                             <option>Wit satijn met zwarte letters</option>
@@ -165,7 +165,7 @@ export function ExtrasPage({
                             <option>Crème satijn met gouden letters</option>
                           </select>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <label
                             htmlFor="los-lint-tekst"
                             className="block text-xs font-medium uppercase tracking-wider text-[#57504B]"
@@ -178,7 +178,7 @@ export function ExtrasPage({
                             value={standaloneRibbonText}
                             onChange={(e) => setStandaloneRibbonText(e.target.value)}
                             placeholder="Bijv. Namen, datum of korte boodschap"
-                            className="mt-1.5 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#1D1917] placeholder:text-[#9A9088] focus:border-[#5C1B28] focus:outline-none"
+                            className="mt-1.5 h-11 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3.5 text-sm text-[#1D1917] placeholder:text-[#9A9088] focus:border-[#5C1B28] focus:outline-none"
                           />
                         </div>
                       </div>
@@ -213,7 +213,7 @@ export function ExtrasPage({
             {inspirationPhotos.map((photo) => (
               <figure
                 key={photo.id}
-                className="overflow-hidden rounded-lg border border-[#E6E0D8] bg-white"
+                className="overflow-hidden rounded-lg bg-white"
               >
                 <div className="bg-[#EDE7DF]">
                   <img

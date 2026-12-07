@@ -2,7 +2,6 @@ import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import {
   buildOrderChatUrl,
-  isWhatsAppConfigured,
   PageId,
   SiteConfig,
 } from '../data/catalog';
@@ -14,7 +13,13 @@ interface NavbarProps {
   onOpenQuickOrder: (title: string, message: string) => void;
 }
 
-const DEFAULT_NAV_PAGES: Exclude<PageId, 'home' | 'over-mira'>[] = [
+const DEFAULT_NAV_PAGES: (
+  | 'rozenboeketten'
+  | 'trosrozen'
+  | 'mixed'
+  | 'extras'
+  | 'bruiloften'
+)[] = [
   'rozenboeketten',
   'trosrozen',
   'mixed',
@@ -30,13 +35,22 @@ export function Navbar({
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navItems = DEFAULT_NAV_PAGES.map((page) => {
-    const card = siteConfig.homepageCards.find((c) => c.targetPage === page);
-    return {
-      page,
-      label: card?.label ?? page,
-    };
-  });
+  const navItems: { page: PageId; label: string }[] = [
+    ...DEFAULT_NAV_PAGES.map((page) => {
+      const card = siteConfig.homepageCards.find((c) => c.targetPage === page);
+      return {
+        page,
+        label: card?.label ?? page,
+      };
+    }),
+    ...siteConfig.occasions
+      .filter((occ) => occ.visible)
+      .map((occ) => ({
+        page: occ.id as PageId,
+        label: occ.title,
+      })),
+    { page: 'voorwaarden', label: 'Voorwaarden & Bloemverzorging' },
+  ];
 
   const quickMessage =
     'Hoi MIRA Blooms! Ik heb een vraag over een boeket of bestelling (afhalen in Lisserbroek). Kunnen jullie mij helpen?';
@@ -50,7 +64,7 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E6E0D8] bg-[#FAF8F5]/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
         {/* Zone 1: Brand wordmark (single-line) */}
         <button
           type="button"
@@ -63,10 +77,10 @@ export function Navbar({
           </span>
         </button>
 
-        {/* Zone 2: Exact 5 single-line category links matching homepage cards */}
+        {/* Zone 2: Category, active seasonal & info links */}
         <nav
           aria-label="Hoofdnavigatie"
-          className="hidden md:flex items-center gap-7 text-sm font-medium text-[#57504B]"
+          className="hidden lg:flex flex-1 flex-wrap items-center justify-center gap-x-4 gap-y-1.5 xl:gap-x-5 text-[13px] font-medium text-[#57504B]"
         >
           {navItems.map((item) => {
             const isActive = currentPage === item.page;
@@ -104,7 +118,7 @@ export function Navbar({
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Menu sluiten' : 'Menu openen'}
             aria-expanded={mobileOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#E6E0D8] text-[#1D1917] md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5C1B28]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#E6E0D8] text-[#1D1917] lg:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5C1B28]"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -112,7 +126,7 @@ export function Navbar({
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-[#E6E0D8] bg-[#FAF8F5] px-4 py-4 md:hidden">
+        <div className="border-t border-[#E6E0D8] bg-[#FAF8F5] px-4 py-4 lg:hidden">
           <nav className="flex flex-col gap-3">
             <button
               type="button"

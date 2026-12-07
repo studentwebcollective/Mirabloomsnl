@@ -2,7 +2,6 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   buildOrderChatUrl,
-  isWhatsAppConfigured,
   LookbookCategory,
   LookbookPhoto,
   SiteConfig,
@@ -26,7 +25,7 @@ export function LookbookGallery({
   siteConfig,
   onSubmitOrder,
 }: LookbookGalleryProps) {
-  const usingWhatsApp = isWhatsAppConfigured(siteConfig);
+  const usingWhatsApp = siteConfig.orderChannel !== 'instagram';
   const [activeCategory, setActiveCategory] = useState<LookbookCategory>('alles');
   const [showAll, setShowAll] = useState(true);
   const [lightboxPhoto, setLightboxPhoto] = useState<LookbookPhoto | null>(null);
@@ -134,7 +133,7 @@ export function LookbookGallery({
               key={photo.id}
               type="button"
               onClick={() => setLightboxPhoto(photo)}
-              className="group relative overflow-hidden rounded-lg border border-[#E6E0D8] bg-[#EDE7DF] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5C1B28]"
+              className="group relative overflow-hidden rounded-lg bg-[#EDE7DF] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5C1B28]"
             >
               <img
                 src={photo.src}
