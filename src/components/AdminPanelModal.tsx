@@ -14,6 +14,7 @@ import {
   LookbookCategory,
   LookbookPhoto,
   normalizeWhatsAppNumber,
+  OccasionId,
   PageId,
   RoseColorId,
   RoseQuantity,
@@ -155,6 +156,8 @@ export function AdminPanelModal({
   const [photoSubTab, setPhotoSubTab] = useState<PhotoSubTab>('portfolio');
   const [selectedRoseColor, setSelectedRoseColor] =
     useState<RoseColorId>('rood');
+  const [selectedSeasonTab, setSelectedSeasonTab] =
+    useState<OccasionId>('bloembasket');
   const [portfolioFilter, setPortfolioFilter] =
     useState<LookbookCategory>('alles');
   const [uploadPortfolioCategory, setUploadPortfolioCategory] = useState<
@@ -448,8 +451,12 @@ export function AdminPanelModal({
     draft.roseColors.find((c) => c.id === selectedRoseColor) ??
     draft.roseColors[0];
 
-  const filteredCatalogItems = draft.catalogItems.filter(
-    (item) => item.category === 'losse-extras'
+  const extrasExamplePhotos = draft.lookbookPhotos.filter(
+    (p) => p.category === 'extras'
+  );
+
+  const seasonExamplePhotos = draft.lookbookPhotos.filter(
+    (p) => p.category === selectedSeasonTab
   );
 
   const filteredPortfolioPhotos =
@@ -784,7 +791,7 @@ export function AdminPanelModal({
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="truncate text-xs font-semibold text-[#1D1917]">
+                            <span className="break-words text-xs font-semibold leading-snug text-[#1D1917]">
                               {occ.title}
                             </span>
                             <button
@@ -985,8 +992,8 @@ export function AdminPanelModal({
                     [
                       { id: 'portfolio', label: 'Voorbeelden per collectie' },
                       { id: 'rozen', label: 'Rozenboeketten' },
-                      { id: 'gelegenheden', label: 'Seizoenscollecties (4)' },
-                      { id: 'producten', label: 'Losse Extra’s (2)' },
+                      { id: 'gelegenheden', label: 'Seizoenscollecties' },
+                      { id: 'producten', label: 'Losse Extra’s' },
                       { id: 'bruiloften', label: 'Bruiloften' },
                       { id: 'over', label: 'Over ons & Logo' },
                     ] as { id: PhotoSubTab; label: string }[]
@@ -1356,30 +1363,163 @@ export function AdminPanelModal({
                   </div>
                 )}
 
-                {/* LOSSE EXTRA'S (2) */}
+                {/* LOSSE EXTRA'S VOORBEELDFOTO'S */}
                 {photoSubTab === 'producten' && (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {extrasExamplePhotos.map((photo) => (
+                      <div
+                        key={photo.id}
+                        className="flex gap-3 rounded-lg border border-[#E6E0D8] bg-white p-3"
+                      >
+                        <img
+                          src={photo.src}
+                          alt={photo.title}
+                          referrerPolicy="no-referrer"
+                          className="h-24 w-20 shrink-0 rounded-md object-cover"
+                        />
+                        <div className="flex flex-1 flex-col justify-between gap-2">
+                          <input
+                            type="text"
+                            value={photo.title}
+                            onChange={(e) =>
+                              updateDraft((prev) => ({
+                                ...prev,
+                                lookbookPhotos: prev.lookbookPhotos.map((p) =>
+                                  p.id === photo.id
+                                    ? { ...p, title: e.target.value }
+                                    : p
+                                ),
+                              }))
+                            }
+                            className="w-full rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-medium text-[#1D1917]"
+                          />
+                          <input
+                            type="text"
+                            value={photo.detail}
+                            onChange={(e) =>
+                              updateDraft((prev) => ({
+                                ...prev,
+                                lookbookPhotos: prev.lookbookPhotos.map((p) =>
+                                  p.id === photo.id
+                                    ? { ...p, detail: e.target.value }
+                                    : p
+                                ),
+                              }))
+                            }
+                            className="w-full rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1 text-xs text-[#57504B]"
+                          />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#5C1B28] bg-white px-2.5 py-1 text-[11px] font-medium text-[#5C1B28] hover:bg-[#5C1B28] hover:text-white">
+                              <Upload className="h-3 w-3" />
+                              <span>Upload foto</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) =>
+                                  handleDirectUpload(e, (dataUrl) =>
+                                    void commitNow((prev) => ({
+                                      ...prev,
+                                      lookbookPhotos: prev.lookbookPhotos.map(
+                                        (p) =>
+                                          p.id === photo.id
+                                            ? { ...p, src: dataUrl }
+                                            : p
+                                      ),
+                                    }))
+                                  )
+                                }
+                                className="sr-only"
+                              />
+                            </label>
+                            {extrasExamplePhotos.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void commitNow((prev) => ({
+                                    ...prev,
+                                    lookbookPhotos: prev.lookbookPhotos.filter(
+                                      (p) => p.id !== photo.id
+                                    ),
+                                  }))
+                                }
+                                aria-label="Verwijder foto"
+                                className="ml-auto inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-[#9B3B2B] hover:bg-[#9B3B2B]/10"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* SEIZOENSCOLLECTIES VOORBEELDFOTO'S */}
+                {photoSubTab === 'gelegenheden' && (
                   <div className="space-y-4">
-                    <div className="rounded-lg border border-[#E6E0D8] bg-white p-4">
-                      <p className="text-xs text-[#57504B]">
-                        Pas hier de foto’s en teksten aan voor <strong>Losse Sluier</strong> en <strong>Los Gepersonaliseerd Lint</strong>.
-                      </p>
+                    <div className="flex flex-wrap gap-2 rounded-lg border border-[#E6E0D8] bg-white p-4">
+                      {draft.occasions.map((occ) => (
+                        <button
+                          key={occ.id}
+                          type="button"
+                          onClick={() => setSelectedSeasonTab(occ.id)}
+                          className={`rounded-md border px-3 py-1.5 text-xs font-medium ${
+                            selectedSeasonTab === occ.id
+                              ? 'border-[#5C1B28] bg-[#5C1B28] text-[#FAF8F5]'
+                              : 'border-[#E6E0D8] bg-[#FAF8F5] text-[#1D1917]'
+                          }`}
+                        >
+                          {occ.title}
+                        </button>
+                      ))}
                     </div>
 
-                    <div className="space-y-3">
-                      {filteredCatalogItems.map((item) => (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {seasonExamplePhotos.map((photo) => (
                         <div
-                          key={item.id}
-                          className="flex flex-col gap-4 rounded-lg border border-[#E6E0D8] bg-white p-4 sm:flex-row"
+                          key={photo.id}
+                          className="flex gap-3 rounded-lg border border-[#E6E0D8] bg-white p-3"
                         >
-                          <div className="flex shrink-0 items-center gap-3 sm:flex-col">
-                            <img
-                              src={item.image}
-                              alt={item.title}
-                              referrerPolicy="no-referrer"
-                              className="h-28 w-24 rounded-md object-cover"
+                          <img
+                            src={photo.src}
+                            alt={photo.title}
+                            referrerPolicy="no-referrer"
+                            className="h-24 w-20 shrink-0 rounded-md object-cover"
+                          />
+                          <div className="flex flex-1 flex-col justify-between gap-2">
+                            <input
+                              type="text"
+                              value={photo.title}
+                              onChange={(e) =>
+                                updateDraft((prev) => ({
+                                  ...prev,
+                                  lookbookPhotos: prev.lookbookPhotos.map((p) =>
+                                    p.id === photo.id
+                                      ? { ...p, title: e.target.value }
+                                      : p
+                                  ),
+                                }))
+                              }
+                              className="w-full rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-medium text-[#1D1917]"
                             />
-                            <div className="flex flex-col gap-1.5 sm:w-full">
-                              <label className="inline-flex cursor-pointer items-center justify-center gap-1 rounded border border-[#5C1B28] bg-white px-2.5 py-1 text-[11px] font-medium text-[#5C1B28] hover:bg-[#5C1B28] hover:text-white">
+                            <input
+                              type="text"
+                              value={photo.detail}
+                              onChange={(e) =>
+                                updateDraft((prev) => ({
+                                  ...prev,
+                                  lookbookPhotos: prev.lookbookPhotos.map((p) =>
+                                    p.id === photo.id
+                                      ? { ...p, detail: e.target.value }
+                                      : p
+                                  ),
+                                }))
+                              }
+                              className="w-full rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1 text-xs text-[#57504B]"
+                            />
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#5C1B28] bg-white px-2.5 py-1 text-[11px] font-medium text-[#5C1B28] hover:bg-[#5C1B28] hover:text-white">
                                 <Upload className="h-3 w-3" />
                                 <span>Upload foto</span>
                                 <input
@@ -1389,11 +1529,11 @@ export function AdminPanelModal({
                                     handleDirectUpload(e, (dataUrl) =>
                                       void commitNow((prev) => ({
                                         ...prev,
-                                        catalogItems: prev.catalogItems.map(
-                                          (ci) =>
-                                            ci.id === item.id
-                                              ? { ...ci, image: dataUrl }
-                                              : ci
+                                        lookbookPhotos: prev.lookbookPhotos.map(
+                                          (p) =>
+                                            p.id === photo.id
+                                              ? { ...p, src: dataUrl }
+                                              : p
                                         ),
                                       }))
                                     )
@@ -1401,88 +1541,21 @@ export function AdminPanelModal({
                                   className="sr-only"
                                 />
                               </label>
-                            </div>
-                          </div>
-
-                          <div className="flex-1 space-y-2.5">
-                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                              <input
-                                type="text"
-                                value={item.title}
-                                onChange={(e) =>
-                                  updateDraft((prev) => ({
-                                    ...prev,
-                                    catalogItems: prev.catalogItems.map((ci) =>
-                                      ci.id === item.id
-                                        ? { ...ci, title: e.target.value }
-                                        : ci
-                                    ),
-                                  }))
-                                }
-                                className="rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-sm font-medium text-[#1D1917]"
-                              />
-                              <input
-                                type="text"
-                                value={item.subtitle}
-                                onChange={(e) =>
-                                  updateDraft((prev) => ({
-                                    ...prev,
-                                    catalogItems: prev.catalogItems.map((ci) =>
-                                      ci.id === item.id
-                                        ? { ...ci, subtitle: e.target.value }
-                                        : ci
-                                    ),
-                                  }))
-                                }
-                                className="rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-[#57504B]"
-                              />
-                            </div>
-                            <textarea
-                              rows={2}
-                              value={item.description}
-                              onChange={(e) =>
-                                updateDraft((prev) => ({
-                                  ...prev,
-                                  catalogItems: prev.catalogItems.map((ci) =>
-                                    ci.id === item.id
-                                      ? { ...ci, description: e.target.value }
-                                      : ci
-                                  ),
-                                }))
-                              }
-                              className="w-full rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-[#57504B]"
-                            />
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <input
-                                type="text"
-                                value={item.note}
-                                onChange={(e) =>
-                                  updateDraft((prev) => ({
-                                    ...prev,
-                                    catalogItems: prev.catalogItems.map((ci) =>
-                                      ci.id === item.id
-                                        ? { ...ci, note: e.target.value }
-                                        : ci
-                                    ),
-                                  }))
-                                }
-                                className="flex-1 rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1 text-xs text-[#57504B]"
-                              />
-                              {item.category !== 'losse-extras' && (
+                              {seasonExamplePhotos.length > 1 && (
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    updateDraft((prev) => ({
+                                    void commitNow((prev) => ({
                                       ...prev,
-                                      catalogItems: prev.catalogItems.filter(
-                                        (ci) => ci.id !== item.id
+                                      lookbookPhotos: prev.lookbookPhotos.filter(
+                                        (p) => p.id !== photo.id
                                       ),
                                     }))
                                   }
-                                  className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs text-[#9B3B2B] hover:bg-[#9B3B2B]/10"
+                                  aria-label="Verwijder foto"
+                                  className="ml-auto inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-[#9B3B2B] hover:bg-[#9B3B2B]/10"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                  <span>Verwijder</span>
+                                  <Trash2 className="h-3 w-3" />
                                 </button>
                               )}
                             </div>
@@ -1493,150 +1566,9 @@ export function AdminPanelModal({
                   </div>
                 )}
 
-                {/* GELEGENHEDEN (4) */}
-                {photoSubTab === 'gelegenheden' && (
-                  <div className="space-y-3">
-                    {draft.occasions.map((occ) => (
-                      <div
-                        key={occ.id}
-                        className="flex flex-col gap-4 rounded-lg border border-[#E6E0D8] bg-white p-4 sm:flex-row"
-                      >
-                        <div className="flex shrink-0 items-center gap-3 sm:flex-col">
-                          <img
-                            src={occ.imageSrc}
-                            alt={occ.title}
-                            referrerPolicy="no-referrer"
-                            className="h-28 w-24 rounded-md object-cover"
-                          />
-                          <div className="flex flex-col gap-1.5 sm:w-full">
-                            <label className="inline-flex cursor-pointer items-center justify-center gap-1 rounded border border-[#5C1B28] bg-white px-2.5 py-1 text-[11px] font-medium text-[#5C1B28] hover:bg-[#5C1B28] hover:text-white">
-                              <Upload className="h-3 w-3" />
-                              <span>Upload foto</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) =>
-                                  handleDirectUpload(e, (dataUrl) =>
-                                    void commitNow((prev) => ({
-                                      ...prev,
-                                      occasions: prev.occasions.map((o) =>
-                                        o.id === occ.id
-                                          ? { ...o, imageSrc: dataUrl }
-                                          : o
-                                      ),
-                                    }))
-                                  )
-                                }
-                                className="sr-only"
-                              />
-                            </label>
-                          </div>
-                        </div>
-
-                        <div className="flex-1 space-y-2.5">
-                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                            <input
-                              type="text"
-                              value={occ.title}
-                              onChange={(e) =>
-                                updateDraft((prev) => ({
-                                  ...prev,
-                                  occasions: prev.occasions.map((o) =>
-                                    o.id === occ.id
-                                      ? { ...o, title: e.target.value }
-                                      : o
-                                  ),
-                                }))
-                              }
-                              className="rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-sm font-medium text-[#1D1917]"
-                            />
-                            <input
-                              type="text"
-                              value={occ.subtitle}
-                              onChange={(e) =>
-                                updateDraft((prev) => ({
-                                  ...prev,
-                                  occasions: prev.occasions.map((o) =>
-                                    o.id === occ.id
-                                      ? { ...o, subtitle: e.target.value }
-                                      : o
-                                  ),
-                                }))
-                              }
-                              className="rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-[#57504B]"
-                            />
-                            <PriceInput
-                              value={occ.startingPrice}
-                              onChange={(nextPrice) =>
-                                updateDraft((prev) => ({
-                                  ...prev,
-                                  occasions: prev.occasions.map((o) =>
-                                    o.id === occ.id
-                                      ? {
-                                          ...o,
-                                          startingPrice: nextPrice,
-                                        }
-                                      : o
-                                  ),
-                                }))
-                              }
-                              ariaLabel="Vanaf prijs (€)"
-                              className="rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-sm tabular-nums text-[#1D1917]"
-                            />
-                          </div>
-                          <textarea
-                            rows={2}
-                            value={occ.description}
-                            onChange={(e) =>
-                              updateDraft((prev) => ({
-                                ...prev,
-                                occasions: prev.occasions.map((o) =>
-                                  o.id === occ.id
-                                    ? { ...o, description: e.target.value }
-                                    : o
-                                ),
-                              }))
-                            }
-                            className="w-full rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-[#57504B]"
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
                 {/* BRUILOFTEN */}
                 {photoSubTab === 'bruiloften' && (
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E6E0D8] bg-white p-4">
-                      <p className="text-xs font-medium uppercase tracking-wider text-[#57504B]">
-                        Foto’s op Bruiloften pagina
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#5C1B28] px-3 py-1.5 text-xs font-medium text-[#FAF8F5] hover:bg-[#46131D]">
-                          <Upload className="h-3.5 w-3.5" />
-                          <span>Upload trouwfoto</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) =>
-                              handleDirectUpload(e, (dataUrl, cleanName) =>
-                                void commitNow((prev) => ({
-                                  ...prev,
-                                  weddingGallery: [
-                                    ...prev.weddingGallery,
-                                    { src: dataUrl, title: cleanName },
-                                  ],
-                                }))
-                              )
-                            }
-                            className="sr-only"
-                          />
-                        </label>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {draft.weddingGallery.map((photo, idx) => (
                         <div
                           key={`${photo.src}-${idx}`}
@@ -1708,7 +1640,6 @@ export function AdminPanelModal({
                           </div>
                         </div>
                       ))}
-                    </div>
                   </div>
                 )}
 

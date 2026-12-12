@@ -213,9 +213,9 @@ export function ExtrasPage({
             {inspirationPhotos.map((photo) => (
               <figure
                 key={photo.id}
-                className="overflow-hidden rounded-lg bg-white"
+                className="flex flex-col overflow-hidden rounded-lg bg-white"
               >
-                <div className="bg-[#EDE7DF]">
+                <div className="w-full shrink-0 bg-[#EDE7DF]">
                   <img
                     src={photo.src}
                     alt={photo.title}
@@ -225,10 +225,10 @@ export function ExtrasPage({
                   />
                 </div>
                 <figcaption className="p-3">
-                  <p className="text-xs font-medium text-[#1D1917] line-clamp-1">
+                  <p className="break-words text-xs font-medium leading-snug text-[#1D1917]">
                     {photo.title}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#786E67] line-clamp-2">
+                  <p className="mt-1 break-words text-[11px] leading-relaxed text-[#786E67]">
                     {photo.detail}
                   </p>
                 </figcaption>

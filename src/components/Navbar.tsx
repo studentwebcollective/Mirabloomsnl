@@ -2,6 +2,7 @@ import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import {
   buildOrderChatUrl,
+  getOrderedCategoryCards,
   PageId,
   SiteConfig,
 } from '../data/catalog';
@@ -13,20 +14,6 @@ interface NavbarProps {
   onOpenQuickOrder: (title: string, message: string) => void;
 }
 
-const DEFAULT_NAV_PAGES: (
-  | 'rozenboeketten'
-  | 'mixed'
-  | 'extras'
-  | 'trosrozen'
-  | 'bruiloften'
-)[] = [
-  'rozenboeketten',
-  'mixed',
-  'extras',
-  'trosrozen',
-  'bruiloften',
-];
-
 export function Navbar({
   currentPage,
   siteConfig,
@@ -36,19 +23,10 @@ export function Navbar({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems: { page: PageId; label: string }[] = [
-    ...DEFAULT_NAV_PAGES.map((page) => {
-      const card = siteConfig.homepageCards.find((c) => c.targetPage === page);
-      return {
-        page,
-        label: card?.label ?? page,
-      };
-    }),
-    ...siteConfig.occasions
-      .filter((occ) => occ.visible)
-      .map((occ) => ({
-        page: occ.id as PageId,
-        label: occ.title,
-      })),
+    ...getOrderedCategoryCards(siteConfig).map((card) => ({
+      page: card.targetPage,
+      label: card.label,
+    })),
     { page: 'voorwaarden', label: 'Voorwaarden & Bloemverzorging' },
   ];
 

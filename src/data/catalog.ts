@@ -488,7 +488,7 @@ export const CATALOG_ITEMS: CatalogItem[] = [
     title: 'Losse Sluier (Veil)',
     subtitle: 'Losse verkoop · Afhalen in Lisserbroek',
     description:
-      'Luxe witte tule sluier om over een boeket te draperen, naar wens afgewerkt met fijne pareltjes of jouw eigen korte tekst in sierletters.',
+      'Luxe witte tule sluier om over een boeket te draperen, naar wens afgewerkt met jouw eigen korte tekst in sierletters.',
     image: '/assets/aistudio/IMG_1043_331a8875.jpeg',
     priceType: 'fixed',
     fixedPriceKey: 'losseSluier',
@@ -1296,11 +1296,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       imageSrc: '/assets/aistudio/IMG_1079_bfcd2533.jpeg',
     },
     {
-      id: 'card-extras',
-      targetPage: 'extras',
-      label: 'Losse Extra’s',
-      sublabel: 'Sluier €25 & lint €15',
-      imageSrc: '/assets/aistudio/IMG_1093_3c97a22f.jpeg',
+      id: 'card-bruiloften',
+      targetPage: 'bruiloften',
+      label: 'Bruiloften',
+      sublabel: 'Bruidsboeket & trouwauto',
+      imageSrc: '/assets/aistudio/IMG_1094_7d156930.jpeg',
     },
     {
       id: 'card-trosrozen',
@@ -1310,11 +1310,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       imageSrc: '/assets/aistudio/IMG_1091_7ebff67a.jpeg',
     },
     {
-      id: 'card-bruiloften',
-      targetPage: 'bruiloften',
-      label: 'Bruiloften',
-      sublabel: 'Bruidsboeket & trouwauto',
-      imageSrc: '/assets/aistudio/IMG_1094_7d156930.jpeg',
+      id: 'card-extras',
+      targetPage: 'extras',
+      label: 'Losse Extra’s',
+      sublabel: 'Sluier €25 & lint €15',
+      imageSrc: '/assets/aistudio/IMG_1093_3c97a22f.jpeg',
     },
   ],
   roseColors: ROSE_COLORS,
@@ -1553,4 +1553,66 @@ export function copyOrderText(text: string): void {
   } catch {
     // Ignore clipboard API restrictions
   }
+}
+
+export interface DisplayCategoryCard {
+  id: string;
+  targetPage: PageId;
+  label: string;
+  sublabel: string;
+  imageSrc: string;
+}
+
+export function getOrderedCategoryCards(
+  siteConfig: SiteConfig
+): DisplayCategoryCard[] {
+  const mainCards: DisplayCategoryCard[] = siteConfig.homepageCards.map(
+    (card) => ({
+      id: card.id,
+      targetPage: card.targetPage as PageId,
+      label: card.label,
+      sublabel: card.sublabel,
+      imageSrc: card.imageSrc,
+    })
+  );
+
+  const activeOccasionCards: DisplayCategoryCard[] = siteConfig.occasions
+    .filter((occ) => occ.visible)
+    .map((occ) => ({
+      id: `home-occ-${occ.id}`,
+      targetPage: occ.id as PageId,
+      label: occ.title,
+      sublabel: occ.subtitle,
+      imageSrc: occ.imageSrc,
+    }));
+
+  const isTrosrozen = (c: DisplayCategoryCard) => c.targetPage === 'trosrozen';
+  const isExtras = (c: DisplayCategoryCard) => c.targetPage === 'extras';
+
+  const trosrozenCard = mainCards.find(isTrosrozen);
+  const extrasCard = mainCards.find(isExtras);
+  const middleMainCards = mainCards.filter(
+    (c) => !isTrosrozen(c) && !isExtras(c)
+  );
+  const firstCard = middleMainCards[0];
+  const restMainCards = middleMainCards.slice(1);
+
+  const ordered: DisplayCategoryCard[] = [];
+  if (firstCard) ordered.push(firstCard);
+
+  if (siteConfig.availability.trosrozenAvailable && trosrozenCard) {
+    ordered.push(trosrozenCard);
+  }
+
+  ordered.push(...restMainCards, ...activeOccasionCards);
+
+  if (!siteConfig.availability.trosrozenAvailable && trosrozenCard) {
+    ordered.push(trosrozenCard);
+  }
+
+  if (extrasCard) {
+    ordered.push(extrasCard);
+  }
+
+  return ordered;
 }

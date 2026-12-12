@@ -102,15 +102,15 @@ export function WeddingSection({
             {siteConfig.weddingGallery.map((photo, idx) => (
               <figure
                 key={`${photo.src}-${idx}`}
-                className="overflow-hidden rounded-lg bg-[#EDE7DF]"
+                className="flex flex-col overflow-hidden rounded-lg bg-[#EDE7DF]"
               >
                 <img
                   src={photo.src}
                   alt={photo.title}
                   referrerPolicy="no-referrer"
-                  className="aspect-[4/5] w-full object-cover"
+                  className="aspect-[4/5] w-full shrink-0 object-cover"
                 />
-                <figcaption className="bg-white px-3 py-2.5 text-xs font-medium text-[#57504B]">
+                <figcaption className="flex-1 break-words bg-white px-3 py-2.5 text-xs font-medium leading-snug text-[#57504B]">
                   {photo.title}
                 </figcaption>
               </figure>

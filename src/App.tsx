@@ -84,6 +84,9 @@ const LEGACY_MIXED_DESCRIPTIONS = new Set([
 const LEGACY_MIXED_PAGE_DESC =
   'Gemengde boeketten met seizoensbloemen zoals pioenrozen, lelies, calla lelies, hortensia’s en luxe bloemenmanden. Samengesteld op basis van jouw wensen en richtbudget.';
 
+const LEGACY_SLUIER_DESC =
+  'Luxe witte tule sluier om over een boeket te draperen, naar wens afgewerkt met fijne pareltjes of jouw eigen korte tekst in sierletters.';
+
 const LEGACY_WINTERSTOP_NOTE =
   'Momenteel niet beschikbaar (winterstop bij de kweker)';
 
@@ -92,6 +95,15 @@ function hydrateParsedConfig(parsed: Partial<SiteConfig>): SiteConfig {
     ? parsed.catalogItems
         .filter((item) => item.id !== 'mixed-bloemenmand')
         .map((item) => {
+          if (item.id === 'los-sluier' && item.description === LEGACY_SLUIER_DESC) {
+            const freshSluier = DEFAULT_SITE_CONFIG.catalogItems.find(
+              (d) => d.id === 'los-sluier'
+            );
+            return {
+              ...item,
+              description: freshSluier?.description ?? item.description,
+            };
+          }
           if (
             (item.category === 'mixed' || item.category === 'trosrozen') &&
             LEGACY_MIXED_DESCRIPTIONS.has(item.description)

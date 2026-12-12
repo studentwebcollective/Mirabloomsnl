@@ -139,9 +139,9 @@ export function CollectionPage({
                   key={photo.id}
                   type="button"
                   onClick={() => setLightboxPhoto(photo)}
-                  className="group overflow-hidden rounded-lg bg-white text-left"
+                  className="group flex flex-col overflow-hidden rounded-lg bg-white text-left"
                 >
-                  <div className="overflow-hidden bg-[#EDE7DF]">
+                  <div className="w-full shrink-0 overflow-hidden bg-[#EDE7DF]">
                     <img
                       src={photo.src}
                       alt={photo.title}
@@ -150,7 +150,7 @@ export function CollectionPage({
                       className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </div>
-                  <p className="px-3 py-2.5 text-xs font-medium text-[#1D1917] line-clamp-1">
+                  <p className="w-full break-words px-3 py-2.5 text-xs font-medium leading-snug text-[#1D1917]">
                     {photo.title}
                   </p>
                 </button>

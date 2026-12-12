@@ -146,7 +146,7 @@ export function LookbookGallery({
                 <p className="text-[11px] uppercase tracking-wider text-white/80">
                   {photo.categoryLabel}
                 </p>
-                <p className="mt-0.5 text-sm font-medium text-white line-clamp-1">
+                <p className="mt-0.5 break-words text-sm font-medium leading-snug text-white">
                   {photo.title}
                 </p>
               </div>

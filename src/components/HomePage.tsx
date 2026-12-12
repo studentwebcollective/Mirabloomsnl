@@ -1,6 +1,10 @@
 import { Check, ChevronLeft, ChevronRight, Plus, Quote, X } from 'lucide-react';
 import { FormEvent, useRef, useState } from 'react';
-import { PageId, SiteConfig } from '../data/catalog';
+import {
+  getOrderedCategoryCards,
+  PageId,
+  SiteConfig,
+} from '../data/catalog';
 import { AboutStoryBlock } from './AboutSection';
 
 interface HomePageProps {
@@ -85,30 +89,7 @@ export function HomePage({
           {/* Category Photo Frames (inclusief ingeschakelde seizoenscollecties) */}
           <div className="mt-12 w-full sm:mt-14 lg:mt-16">
             {(() => {
-              const allHomepageCards: {
-                id: string;
-                targetPage: PageId;
-                label: string;
-                sublabel: string;
-                imageSrc: string;
-              }[] = [
-                ...siteConfig.homepageCards.map((card) => ({
-                  id: card.id,
-                  targetPage: card.targetPage as PageId,
-                  label: card.label,
-                  sublabel: card.sublabel,
-                  imageSrc: card.imageSrc,
-                })),
-                ...siteConfig.occasions
-                  .filter((occ) => occ.visible)
-                  .map((occ) => ({
-                    id: `home-occ-${occ.id}`,
-                    targetPage: occ.id as PageId,
-                    label: occ.title,
-                    sublabel: occ.subtitle,
-                    imageSrc: occ.imageSrc,
-                  })),
-              ];
+              const allHomepageCards = getOrderedCategoryCards(siteConfig);
 
               return (
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5 lg:gap-6">

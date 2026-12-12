@@ -1,5 +1,6 @@
 import {
   buildOrderChatUrl,
+  getOrderedCategoryCards,
   INSTAGRAM_HANDLE,
   INSTAGRAM_PROFILE_URL,
   isWhatsAppConfigured,
@@ -14,7 +15,7 @@ interface FooterProps {
 }
 
 export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps) {
-  const pageLabels = siteConfig.homepageCards;
+  const pageLabels = getOrderedCategoryCards(siteConfig);
   const usingWhatsApp = isWhatsAppConfigured(siteConfig);
   const whatsappUrl = buildOrderChatUrl(
     siteConfig,
@@ -60,19 +61,6 @@ export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps
                   </button>
                 </li>
               ))}
-              {siteConfig.occasions
-                .filter((occ) => occ.visible)
-                .map((occ) => (
-                  <li key={occ.id}>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(occ.id)}
-                      className="hover:text-[#1D1917]"
-                    >
-                      {occ.title}
-                    </button>
-                  </li>
-                ))}
               <li>
                 <button
                   type="button"
