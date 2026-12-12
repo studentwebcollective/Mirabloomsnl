@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAdminWrite(data) {
+      return data.keys().hasAll(['passcode', 'createdAt']) &&
+        data.keys().hasOnly(['passcode', 'createdAt']) &&
+        data.passcode is string &&
+        data.passcode == 'Amara123!' &&
+        data.createdAt == request.time;
+    }
+
+    function isAuthorizedBatchWrite(writeId) {
+      return isValidId(writeId) &&
+        existsAfter(/databases/$(database)/documents/adminWrites/$(writeId)) &&
+        getAfter(/databases/$(database)/documents/adminWrites/$(writeId)).data.passcode == 'Amara123!' &&
+        getAfter(/databases/$(database)/documents/adminWrites/$(writeId)).data.createdAt == request.time;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'heroSubtitle',
+          'heroCtaLabel',
+          'orderChannel',
+          'whatsappNumber',
+          'logoSrc',
+          'aboutPhotoSrc',
+          'availability',
+          'occasions',
+          'reviews',
+          'homepageCards',
+          'roseColors',
+          'catalogItems',
+          'weddingGallery',
+          'lookbookPhotos',
+          'prices',
+          'texts',
+          'lastWriteId',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'heroSubtitle',
+          'heroCtaLabel',
+          'orderChannel',
+          'whatsappNumber',
+          'logoSrc',
+          'aboutPhotoSrc',
+          'availability',
+          'occasions',
+          'reviews',
+          'homepageCards',
+          'roseColors',
+          'catalogItems',
+          'weddingGallery',
+          'lookbookPhotos',
+          'prices',
+          'texts',
+          'lastWriteId',
+          'updatedAt'
+        ]) &&
+        data.heroSubtitle is string && data.heroSubtitle.size() <= 300 &&
+        data.heroCtaLabel is string && data.heroCtaLabel.size() >= 1 && data.heroCtaLabel.size() <= 100 &&
+        data.orderChannel in ['whatsapp', 'instagram'] &&
+        data.whatsappNumber is string && data.whatsappNumber.size() <= 40 &&
+        data.logoSrc is string && data.logoSrc.size() >= 1 && data.logoSrc.size() <= 300 &&
+        data.aboutPhotoSrc is string && data.aboutPhotoSrc.size() >= 1 && data.aboutPhotoSrc.size() <= 300 &&
+        data.availability is map &&
+        data.availability.keys().hasAll(['trosrozenAvailable', 'trosrozenNote', 'pioenenAvailable', 'pioenenNote']) &&
+        data.availability.keys().hasOnly(['trosrozenAvailable', 'trosrozenNote', 'pioenenAvailable', 'pioenenNote']) &&
+        data.availability.trosrozenAvailable is bool &&
+        data.availability.trosrozenNote is string && data.availability.trosrozenNote.size() <= 400 &&
+        data.availability.pioenenAvailable is bool &&
+        data.availability.pioenenNote is string && data.availability.pioenenNote.size() <= 400 &&
+        data.occasions is list && data.occasions.size() <= 10 && (data.occasions.size() == 0 || data.occasions[0] is map) &&
+        data.reviews is list && data.reviews.size() <= 100 && (data.reviews.size() == 0 || data.reviews[0] is map) &&
+        data.homepageCards is list && data.homepageCards.size() <= 12 && (data.homepageCards.size() == 0 || data.homepageCards[0] is map) &&
+        data.roseColors is list && data.roseColors.size() <= 12 && (data.roseColors.size() == 0 || data.roseColors[0] is map) &&
+        data.catalogItems is list && data.catalogItems.size() <= 60 && (data.catalogItems.size() == 0 || data.catalogItems[0] is map) &&
+        data.weddingGallery is list && data.weddingGallery.size() <= 60 && (data.weddingGallery.size() == 0 || data.weddingGallery[0] is map) &&
+        data.lookbookPhotos is list && data.lookbookPhotos.size() <= 200 && (data.lookbookPhotos.size() == 0 || data.lookbookPhotos[0] is map) &&
+        data.prices is map &&
+        data.prices.keys().hasAll(['activeSeason', 'seasonLabel', 'roses', 'extrasWithBouquet', 'standaloneExtras', 'startingPrices']) &&
+        data.prices.keys().hasOnly(['activeSeason', 'seasonLabel', 'roses', 'extrasWithBouquet', 'standaloneExtras', 'startingPrices']) &&
+        data.prices.activeSeason in ['standaard', 'valentijn'] &&
+        data.prices.seasonLabel is string && data.prices.seasonLabel.size() <= 120 &&
+        data.prices.roses is map &&
+        data.prices.extrasWithBouquet is map &&
+        data.prices.standaloneExtras is map &&
+        data.prices.startingPrices is map &&
+        data.texts is map &&
+        data.texts.keys().hasAll([
+          'brandTitle',
+          'brandTitleItalic',
+          'navCtaLabel',
+          'reviewsHeading',
+          'reviewsSubheading',
+          'occasionsHeading',
+          'occasionsSubheading',
+          'about',
+          'pages',
+          'termsAndCare',
+          'footer'
+        ]) &&
+        data.texts.keys().hasOnly([
+          'brandTitle',
+          'brandTitleItalic',
+          'navCtaLabel',
+          'reviewsHeading',
+          'reviewsSubheading',
+          'occasionsHeading',
+          'occasionsSubheading',
+          'about',
+          'pages',
+          'termsAndCare',
+          'footer'
+        ]) &&
+        isValidId(data.lastWriteId) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidSiteMedia(data, mediaId) {
+      return data.keys().hasAll(['id', 'dataUrl', 'active', 'lastWriteId', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'dataUrl', 'active', 'lastWriteId', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == mediaId &&
+        data.dataUrl is string &&
+        data.dataUrl.size() >= 10 &&
+        data.dataUrl.size() <= 500000 &&
+        data.dataUrl.matches('^data:image/(jpeg|jpg|png|webp|gif);base64,.*$') &&
+        data.active is bool &&
+        isValidId(data.lastWriteId) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidReviewCreate(data, reviewId) {
+      return data.keys().hasAll(['id', 'author', 'occasion', 'text', 'visible', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'author', 'occasion', 'text', 'visible', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.id == reviewId &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 80 &&
+        data.occasion is string && data.occasion.size() <= 80 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 600 &&
+        data.visible == true &&
+        data.createdAt == request.time;
+    }
+
+    function isValidReviewHide(data, oldData) {
+      return data.keys().hasAll(['id', 'author', 'occasion', 'text', 'visible', 'lastWriteId', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'author', 'occasion', 'text', 'visible', 'lastWriteId', 'createdAt']) &&
+        data.id == oldData.id &&
+        data.author == oldData.author &&
+        data.occasion == oldData.occasion &&
+        data.text == oldData.text &&
+        data.createdAt == oldData.createdAt &&
+        data.visible == false &&
+        isValidId(data.lastWriteId);
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    match /adminWrites/{writeId} {
+      allow read: if false;
+      allow create: if isValidId(writeId) && isValidAdminWrite(incoming());
+      allow update, delete: if false;
+    }
+
+    match /siteConfig/{docId} {
+      allow get: if docId == 'main' && isValidId(docId);
+      allow list: if false;
+      allow create: if docId == 'main' && isValidId(docId) && isValidSiteConfig(incoming()) && isAuthorizedBatchWrite(incoming().lastWriteId);
+      allow update: if docId == 'main' && isValidId(docId) && isValidSiteConfig(incoming()) && isAuthorizedBatchWrite(incoming().lastWriteId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroSubtitle',
+          'heroCtaLabel',
+          'orderChannel',
+          'whatsappNumber',
+          'logoSrc',
+          'aboutPhotoSrc',
+          'availability',
+          'occasions',
+          'reviews',
+          'homepageCards',
+          'roseColors',
+          'catalogItems',
+          'weddingGallery',
+          'lookbookPhotos',
+          'prices',
+          'texts',
+          'lastWriteId',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /siteMedia/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if resource.data.active == true;
+      allow create: if isValidId(mediaId) && isValidSiteMedia(incoming(), mediaId) && isAuthorizedBatchWrite(incoming().lastWriteId);
+      allow update: if isValidId(mediaId) && isValidSiteMedia(incoming(), mediaId) && isAuthorizedBatchWrite(incoming().lastWriteId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['dataUrl', 'active', 'lastWriteId', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && resource.data.visible == true;
+      allow list: if resource.data.visible == true;
+      allow create: if isValidId(reviewId) && isValidReviewCreate(incoming(), reviewId);
+      allow update: if isValidId(reviewId) && isValidReviewHide(incoming(), existing()) && isAuthorizedBatchWrite(incoming().lastWriteId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['visible', 'lastWriteId']);
+      allow delete: if false;
+    }
+  }
+}

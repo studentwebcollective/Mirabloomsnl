@@ -6,7 +6,8 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
+import type { SaveConfigResult } from '../App';
 import {
   buildOrderChatUrl,
   compressImageFile,
@@ -24,7 +25,7 @@ interface AdminPanelModalProps {
   isOpen: boolean;
   onClose: () => void;
   siteConfig: SiteConfig;
-  onSaveConfig: (next: SiteConfig) => void;
+  onSaveConfig: (next: SiteConfig, passcode: string) => Promise<SaveConfigResult>;
 }
 
 type AdminTab = 'start' | 'fotos' | 'reviews' | 'prijzen';
@@ -43,9 +44,9 @@ const CATEGORY_PAGE_OPTIONS: {
   label: string;
 }[] = [
   { value: 'rozenboeketten', label: 'Rozenboeketten' },
-  { value: 'trosrozen', label: 'Trosrozen' },
   { value: 'mixed', label: 'Mixed Bouquets' },
   { value: 'extras', label: 'Losse Extra’s' },
+  { value: 'trosrozen', label: 'Trosrozen' },
   { value: 'bruiloften', label: 'Bruiloften' },
   { value: 'bloembasket', label: 'Bloembasket' },
   { value: 'eidbloemen', label: 'Eid Bloemen' },
@@ -56,9 +57,9 @@ const CATEGORY_PAGE_OPTIONS: {
 const PICKER_CATEGORIES: { id: LookbookCategory; label: string }[] = [
   { id: 'alles', label: 'Alle foto’s' },
   { id: 'rozenboeketten', label: 'Rozenboeketten' },
-  { id: 'trosrozen', label: 'Trosrozen' },
   { id: 'mixed', label: 'Mixed & Manden' },
   { id: 'extras', label: 'Extra’s' },
+  { id: 'trosrozen', label: 'Trosrozen' },
   { id: 'bruiloften', label: 'Bruiloften' },
   { id: 'bloembasket', label: 'Bloembasket' },
   { id: 'eidbloemen', label: 'Eid Bloemen' },
@@ -81,7 +82,60 @@ const LOOKBOOK_CATEGORY_LABELS: Record<
   valentijnsdag: 'Valentijnsdagbloemen',
 };
 
-const PANEL_PASSWORD = 'Mirablooms123';
+const PANEL_PASSWORD = 'Amara123!';
+
+interface PriceInputProps {
+  value: number;
+  onChange: (nextValue: number) => void;
+  ariaLabel?: string;
+  className?: string;
+}
+
+function PriceInput({
+  value,
+  onChange,
+  ariaLabel,
+  className,
+}: PriceInputProps) {
+  const [text, setText] = useState(() => String(value));
+  const focusedRef = useRef(false);
+
+  useEffect(() => {
+    if (!focusedRef.current) {
+      setText(String(value));
+    }
+  }, [value]);
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      aria-label={ariaLabel}
+      value={text}
+      onFocus={() => {
+        focusedRef.current = true;
+      }}
+      onChange={(e) => {
+        const digitsOnly = e.target.value.replace(/\D/g, '');
+        setText(digitsOnly);
+        if (digitsOnly === '') {
+          onChange(0);
+        } else {
+          onChange(Math.max(0, Number.parseInt(digitsOnly, 10) || 0));
+        }
+      }}
+      onBlur={() => {
+        focusedRef.current = false;
+        const parsed =
+          text === '' ? 0 : Math.max(0, Number.parseInt(text, 10) || 0);
+        setText(String(parsed));
+        onChange(parsed);
+      }}
+      className={className}
+    />
+  );
+}
 
 export function AdminPanelModal({
   isOpen,
@@ -90,6 +144,10 @@ export function AdminPanelModal({
   onSaveConfig,
 }: AdminPanelModalProps) {
   const [draft, setDraft] = useState<SiteConfig>(siteConfig);
+  const draftRef = useRef<SiteConfig>(siteConfig);
+  const sessionPasscodeRef = useRef('');
+  const hasLocalEditsRef = useRef(false);
+  const phoneSaveTimerRef = useRef<number | null>(null);
   const [unlocked, setUnlocked] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
   const [passwordError, setPasswordError] = useState(false);
@@ -106,13 +164,18 @@ export function AdminPanelModal({
     siteConfig.prices.activeSeason
   );
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
+      hasLocalEditsRef.current = false;
+      draftRef.current = siteConfig;
       setDraft(siteConfig);
       setEditPriceSeasonTab(siteConfig.prices.activeSeason);
       setUploadError(null);
+      setSaveError(null);
       setSavedNotice(false);
       setPasswordInput('');
       setPasswordError(false);
@@ -120,11 +183,32 @@ export function AdminPanelModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!unlocked || !hasLocalEditsRef.current) {
+      draftRef.current = siteConfig;
+      setDraft(siteConfig);
+      setEditPriceSeasonTab(siteConfig.prices.activeSeason);
+    }
+  }, [siteConfig, unlocked]);
+
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+
+  useEffect(() => {
+    return () => {
+      if (phoneSaveTimerRef.current) {
+        window.clearTimeout(phoneSaveTimerRef.current);
+      }
+    };
+  }, []);
+
   if (!isOpen) return null;
 
   const handleUnlock = (e: FormEvent) => {
     e.preventDefault();
     if (passwordInput === PANEL_PASSWORD) {
+      sessionPasscodeRef.current = passwordInput;
       setUnlocked(true);
       setPasswordInput('');
       setPasswordError(false);
@@ -205,11 +289,19 @@ export function AdminPanelModal({
     );
   }
 
+  const updateDraft = (updater: (prev: SiteConfig) => SiteConfig) => {
+    hasLocalEditsRef.current = true;
+    const next = updater(draftRef.current);
+    draftRef.current = next;
+    setDraft(next);
+    return next;
+  };
+
   const updateCard = (
     cardId: string,
     patch: Partial<SiteConfig['homepageCards'][number]>
   ) => {
-    setDraft((prev) => ({
+    updateDraft((prev) => ({
       ...prev,
       homepageCards: prev.homepageCards.map((card) =>
         card.id === cardId ? { ...card, ...patch } : card
@@ -221,7 +313,7 @@ export function AdminPanelModal({
     field: keyof SiteConfig['texts']['about'],
     value: string
   ) => {
-    setDraft((prev) => ({
+    updateDraft((prev) => ({
       ...prev,
       texts: {
         ...prev.texts,
@@ -236,10 +328,10 @@ export function AdminPanelModal({
   const updateRosePrice = (
     season: SeasonMode,
     qty: RoseQuantity,
-    value: string
+    num: number
   ) => {
-    const num = Math.max(0, Number(value) || 0);
-    setDraft((prev) => ({
+    const clean = Math.max(0, num || 0);
+    updateDraft((prev) => ({
       ...prev,
       prices: {
         ...prev.prices,
@@ -247,7 +339,7 @@ export function AdminPanelModal({
           ...prev.prices.roses,
           [season]: {
             ...prev.prices.roses[season],
-            [qty]: num,
+            [qty]: clean,
           },
         },
       },
@@ -318,16 +410,38 @@ export function AdminPanelModal({
     }
   };
 
-  const commitNow = (updater: (prev: SiteConfig) => SiteConfig) => {
-    const next = updater(draft);
-    setDraft(next);
-    onSaveConfig(next);
+  const persistAndReport = async (next: SiteConfig) => {
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      const res = await onSaveConfig(next, sessionPasscodeRef.current);
+      if (!res.ok || !res.cloudSynced) {
+        setSaveError(
+          res.message ||
+            'Kon niet live opslaan. Controleer je internetverbinding en probeer opnieuw.'
+        );
+        return false;
+      }
+      hasLocalEditsRef.current = false;
+      setSavedNotice(true);
+      window.setTimeout(() => setSavedNotice(false), 2500);
+      return true;
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleSave = () => {
-    onSaveConfig(draft);
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 2500);
+  const commitNow = async (updater: (prev: SiteConfig) => SiteConfig) => {
+    const next = updateDraft(updater);
+    await persistAndReport(next);
+  };
+
+  const handleSave = async () => {
+    if (phoneSaveTimerRef.current) {
+      window.clearTimeout(phoneSaveTimerRef.current);
+      phoneSaveTimerRef.current = null;
+    }
+    await persistAndReport(draftRef.current);
   };
 
   const activeRoseColorObj =
@@ -375,6 +489,7 @@ export function AdminPanelModal({
           <button
             type="button"
             onClick={() => {
+              sessionPasscodeRef.current = '';
               setUnlocked(false);
               onClose();
             }}
@@ -421,6 +536,12 @@ export function AdminPanelModal({
           </p>
         )}
 
+        {saveError && (
+          <p className="mt-3 rounded-md border border-[#9B3B2B]/30 bg-[#9B3B2B]/10 px-3 py-2 text-xs text-[#9B3B2B]">
+            {saveError}
+          </p>
+        )}
+
         <>
             {/* TAB 1: START & AAN/UIT */}
             {activeTab === 'start' && (
@@ -443,13 +564,29 @@ export function AdminPanelModal({
                         id="wa-number-input"
                         type="tel"
                         value={draft.whatsappNumber}
-                        onChange={(e) =>
-                          commitNow((prev) => ({
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const next = updateDraft((prev) => ({
                             ...prev,
                             orderChannel: 'whatsapp',
-                            whatsappNumber: e.target.value,
-                          }))
-                        }
+                            whatsappNumber: val,
+                          }));
+                          if (phoneSaveTimerRef.current) {
+                            window.clearTimeout(phoneSaveTimerRef.current);
+                          }
+                          phoneSaveTimerRef.current = window.setTimeout(() => {
+                            void persistAndReport(next);
+                          }, 1000);
+                        }}
+                        onBlur={() => {
+                          if (phoneSaveTimerRef.current) {
+                            window.clearTimeout(phoneSaveTimerRef.current);
+                            phoneSaveTimerRef.current = null;
+                          }
+                          if (hasLocalEditsRef.current) {
+                            void persistAndReport(draftRef.current);
+                          }
+                        }}
                         placeholder="Bijv. 06 12345678"
                         className="mt-1.5 h-11 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3.5 text-sm text-[#1D1917] focus:border-[#5C1B28] focus:outline-none"
                       />
@@ -557,7 +694,7 @@ export function AdminPanelModal({
                           type="text"
                           value={draft.availability.trosrozenNote}
                           onChange={(e) =>
-                            setDraft((prev) => ({
+                            updateDraft((prev) => ({
                               ...prev,
                               availability: {
                                 ...prev.availability,
@@ -605,7 +742,7 @@ export function AdminPanelModal({
                           type="text"
                           value={draft.availability.pioenenNote}
                           onChange={(e) =>
-                            setDraft((prev) => ({
+                            updateDraft((prev) => ({
                               ...prev,
                               availability: {
                                 ...prev.availability,
@@ -714,7 +851,7 @@ export function AdminPanelModal({
                         type="text"
                         value={draft.heroSubtitle}
                         onChange={(e) =>
-                          setDraft((prev) => ({
+                          updateDraft((prev) => ({
                             ...prev,
                             heroSubtitle: e.target.value,
                           }))
@@ -730,7 +867,7 @@ export function AdminPanelModal({
                         type="text"
                         value={draft.heroCtaLabel}
                         onChange={(e) =>
-                          setDraft((prev) => ({
+                          updateDraft((prev) => ({
                             ...prev,
                             heroCtaLabel: e.target.value,
                           }))
@@ -767,7 +904,14 @@ export function AdminPanelModal({
                               accept="image/*"
                               onChange={(e) =>
                                 handleDirectUpload(e, (dataUrl) =>
-                                  updateCard(card.id, { imageSrc: dataUrl })
+                                  void commitNow((prev) => ({
+                                    ...prev,
+                                    homepageCards: prev.homepageCards.map((c) =>
+                                      c.id === card.id
+                                        ? { ...c, imageSrc: dataUrl }
+                                        : c
+                                    ),
+                                  }))
                                 )
                               }
                               className="sr-only"
@@ -972,7 +1116,7 @@ export function AdminPanelModal({
                               type="text"
                               value={photo.title}
                               onChange={(e) =>
-                                setDraft((prev) => ({
+                                updateDraft((prev) => ({
                                   ...prev,
                                   lookbookPhotos: prev.lookbookPhotos.map((p) =>
                                     p.id === photo.id
@@ -987,7 +1131,7 @@ export function AdminPanelModal({
                               type="text"
                               value={photo.detail}
                               onChange={(e) =>
-                                setDraft((prev) => ({
+                                updateDraft((prev) => ({
                                   ...prev,
                                   lookbookPhotos: prev.lookbookPhotos.map((p) =>
                                     p.id === photo.id
@@ -1006,7 +1150,7 @@ export function AdminPanelModal({
                                     LookbookCategory,
                                     'alles'
                                   >;
-                                  setDraft((prev) => ({
+                                  updateDraft((prev) => ({
                                     ...prev,
                                     lookbookPhotos: prev.lookbookPhotos.map(
                                       (p) =>
@@ -1095,7 +1239,7 @@ export function AdminPanelModal({
                             accept="image/*"
                             onChange={(e) =>
                               handleDirectUpload(e, (dataUrl, cleanName) =>
-                                setDraft((prev) => ({
+                                void commitNow((prev) => ({
                                   ...prev,
                                   roseColors: prev.roseColors.map((c) =>
                                     c.id === activeRoseColorObj.id
@@ -1134,7 +1278,7 @@ export function AdminPanelModal({
                               type="text"
                               value={img.caption}
                               onChange={(e) =>
-                                setDraft((prev) => ({
+                                updateDraft((prev) => ({
                                   ...prev,
                                   roseColors: prev.roseColors.map((c) =>
                                     c.id === activeRoseColorObj.id
@@ -1161,7 +1305,7 @@ export function AdminPanelModal({
                                   accept="image/*"
                                   onChange={(e) =>
                                     handleDirectUpload(e, (dataUrl) =>
-                                      setDraft((prev) => ({
+                                      void commitNow((prev) => ({
                                         ...prev,
                                         roseColors: prev.roseColors.map((c) =>
                                           c.id === activeRoseColorObj.id
@@ -1185,7 +1329,7 @@ export function AdminPanelModal({
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    setDraft((prev) => ({
+                                    void commitNow((prev) => ({
                                       ...prev,
                                       roseColors: prev.roseColors.map((c) =>
                                         c.id === activeRoseColorObj.id
@@ -1243,7 +1387,7 @@ export function AdminPanelModal({
                                   accept="image/*"
                                   onChange={(e) =>
                                     handleDirectUpload(e, (dataUrl) =>
-                                      setDraft((prev) => ({
+                                      void commitNow((prev) => ({
                                         ...prev,
                                         catalogItems: prev.catalogItems.map(
                                           (ci) =>
@@ -1266,7 +1410,7 @@ export function AdminPanelModal({
                                 type="text"
                                 value={item.title}
                                 onChange={(e) =>
-                                  setDraft((prev) => ({
+                                  updateDraft((prev) => ({
                                     ...prev,
                                     catalogItems: prev.catalogItems.map((ci) =>
                                       ci.id === item.id
@@ -1281,7 +1425,7 @@ export function AdminPanelModal({
                                 type="text"
                                 value={item.subtitle}
                                 onChange={(e) =>
-                                  setDraft((prev) => ({
+                                  updateDraft((prev) => ({
                                     ...prev,
                                     catalogItems: prev.catalogItems.map((ci) =>
                                       ci.id === item.id
@@ -1297,7 +1441,7 @@ export function AdminPanelModal({
                               rows={2}
                               value={item.description}
                               onChange={(e) =>
-                                setDraft((prev) => ({
+                                updateDraft((prev) => ({
                                   ...prev,
                                   catalogItems: prev.catalogItems.map((ci) =>
                                     ci.id === item.id
@@ -1313,7 +1457,7 @@ export function AdminPanelModal({
                                 type="text"
                                 value={item.note}
                                 onChange={(e) =>
-                                  setDraft((prev) => ({
+                                  updateDraft((prev) => ({
                                     ...prev,
                                     catalogItems: prev.catalogItems.map((ci) =>
                                       ci.id === item.id
@@ -1328,7 +1472,7 @@ export function AdminPanelModal({
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    setDraft((prev) => ({
+                                    updateDraft((prev) => ({
                                       ...prev,
                                       catalogItems: prev.catalogItems.filter(
                                         (ci) => ci.id !== item.id
@@ -1373,7 +1517,7 @@ export function AdminPanelModal({
                                 accept="image/*"
                                 onChange={(e) =>
                                   handleDirectUpload(e, (dataUrl) =>
-                                    setDraft((prev) => ({
+                                    void commitNow((prev) => ({
                                       ...prev,
                                       occasions: prev.occasions.map((o) =>
                                         o.id === occ.id
@@ -1395,7 +1539,7 @@ export function AdminPanelModal({
                               type="text"
                               value={occ.title}
                               onChange={(e) =>
-                                setDraft((prev) => ({
+                                updateDraft((prev) => ({
                                   ...prev,
                                   occasions: prev.occasions.map((o) =>
                                     o.id === occ.id
@@ -1410,7 +1554,7 @@ export function AdminPanelModal({
                               type="text"
                               value={occ.subtitle}
                               onChange={(e) =>
-                                setDraft((prev) => ({
+                                updateDraft((prev) => ({
                                   ...prev,
                                   occasions: prev.occasions.map((o) =>
                                     o.id === occ.id
@@ -1421,25 +1565,22 @@ export function AdminPanelModal({
                               }
                               className="rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-[#57504B]"
                             />
-                            <input
-                              type="number"
-                              min={0}
+                            <PriceInput
                               value={occ.startingPrice}
-                              onChange={(e) =>
-                                setDraft((prev) => ({
+                              onChange={(nextPrice) =>
+                                updateDraft((prev) => ({
                                   ...prev,
                                   occasions: prev.occasions.map((o) =>
                                     o.id === occ.id
                                       ? {
                                           ...o,
-                                          startingPrice:
-                                            Number(e.target.value) || 0,
+                                          startingPrice: nextPrice,
                                         }
                                       : o
                                   ),
                                 }))
                               }
-                              aria-label="Vanaf prijs (€)"
+                              ariaLabel="Vanaf prijs (€)"
                               className="rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-sm tabular-nums text-[#1D1917]"
                             />
                           </div>
@@ -1447,7 +1588,7 @@ export function AdminPanelModal({
                             rows={2}
                             value={occ.description}
                             onChange={(e) =>
-                              setDraft((prev) => ({
+                              updateDraft((prev) => ({
                                 ...prev,
                                 occasions: prev.occasions.map((o) =>
                                   o.id === occ.id
@@ -1480,7 +1621,7 @@ export function AdminPanelModal({
                             accept="image/*"
                             onChange={(e) =>
                               handleDirectUpload(e, (dataUrl, cleanName) =>
-                                setDraft((prev) => ({
+                                void commitNow((prev) => ({
                                   ...prev,
                                   weddingGallery: [
                                     ...prev.weddingGallery,
@@ -1512,7 +1653,7 @@ export function AdminPanelModal({
                               type="text"
                               value={photo.title}
                               onChange={(e) =>
-                                setDraft((prev) => ({
+                                updateDraft((prev) => ({
                                   ...prev,
                                   weddingGallery: prev.weddingGallery.map(
                                     (w, i) =>
@@ -1533,7 +1674,7 @@ export function AdminPanelModal({
                                   accept="image/*"
                                   onChange={(e) =>
                                     handleDirectUpload(e, (dataUrl) =>
-                                      setDraft((prev) => ({
+                                      void commitNow((prev) => ({
                                         ...prev,
                                         weddingGallery: prev.weddingGallery.map(
                                           (w, i) =>
@@ -1551,7 +1692,7 @@ export function AdminPanelModal({
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    setDraft((prev) => ({
+                                    void commitNow((prev) => ({
                                       ...prev,
                                       weddingGallery: prev.weddingGallery.filter(
                                         (_, i) => i !== idx
@@ -1594,7 +1735,7 @@ export function AdminPanelModal({
                               accept="image/*"
                               onChange={(e) =>
                                 handleDirectUpload(e, (dataUrl) =>
-                                  setDraft((prev) => ({
+                                  void commitNow((prev) => ({
                                     ...prev,
                                     aboutPhotoSrc: dataUrl,
                                   }))
@@ -1626,7 +1767,7 @@ export function AdminPanelModal({
                             accept="image/*"
                             onChange={(e) =>
                               handleDirectUpload(e, (dataUrl) =>
-                                setDraft((prev) => ({
+                                void commitNow((prev) => ({
                                   ...prev,
                                   logoSrc: dataUrl,
                                 }))
@@ -1682,7 +1823,7 @@ export function AdminPanelModal({
                           <button
                             type="button"
                             onClick={() =>
-                              setDraft((prev) => ({
+                              void commitNow((prev) => ({
                                 ...prev,
                                 reviews: prev.reviews.filter(
                                   (r) => r.id !== rev.id
@@ -1715,7 +1856,7 @@ export function AdminPanelModal({
                         rows={5}
                         value={draft.texts.termsAndCare.careTips.join('\n')}
                         onChange={(e) =>
-                          setDraft((prev) => ({
+                          updateDraft((prev) => ({
                             ...prev,
                             texts: {
                               ...prev.texts,
@@ -1737,7 +1878,7 @@ export function AdminPanelModal({
                         rows={5}
                         value={draft.texts.termsAndCare.termsItems.join('\n')}
                         onChange={(e) =>
-                          setDraft((prev) => ({
+                          updateDraft((prev) => ({
                             ...prev,
                             texts: {
                               ...prev.texts,
@@ -1797,7 +1938,7 @@ export function AdminPanelModal({
                     <button
                       type="button"
                       onClick={() =>
-                        setDraft((prev) => ({
+                        void commitNow((prev) => ({
                           ...prev,
                           prices: { ...prev.prices, activeSeason: 'standaard' },
                         }))
@@ -1813,7 +1954,7 @@ export function AdminPanelModal({
                     <button
                       type="button"
                       onClick={() =>
-                        setDraft((prev) => ({
+                        void commitNow((prev) => ({
                           ...prev,
                           prices: { ...prev.prices, activeSeason: 'valentijn' },
                         }))
@@ -1866,16 +2007,11 @@ export function AdminPanelModal({
                         <label className="block text-xs text-[#57504B]">
                           {qty} rozen (€)
                         </label>
-                        <input
-                          type="number"
-                          min={0}
+                        <PriceInput
+                          key={`${editPriceSeasonTab}-${qty}`}
                           value={draft.prices.roses[editPriceSeasonTab][qty]}
-                          onChange={(e) =>
-                            updateRosePrice(
-                              editPriceSeasonTab,
-                              qty,
-                              e.target.value
-                            )
+                          onChange={(nextPrice) =>
+                            updateRosePrice(editPriceSeasonTab, qty, nextPrice)
                           }
                           className="mt-1 h-9 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 text-sm tabular-nums text-[#1D1917]"
                         />
@@ -1892,18 +2028,16 @@ export function AdminPanelModal({
                     <div className="mt-3 space-y-2.5">
                       <label className="flex items-center justify-between gap-2 text-xs text-[#1D1917]">
                         <span>Losse sluier</span>
-                        <input
-                          type="number"
-                          min={0}
+                        <PriceInput
                           value={draft.prices.standaloneExtras.losseSluier}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
+                          onChange={(nextPrice) =>
+                            updateDraft((prev) => ({
                               ...prev,
                               prices: {
                                 ...prev.prices,
                                 standaloneExtras: {
                                   ...prev.prices.standaloneExtras,
-                                  losseSluier: Number(e.target.value) || 0,
+                                  losseSluier: nextPrice,
                                 },
                               },
                             }))
@@ -1913,18 +2047,16 @@ export function AdminPanelModal({
                       </label>
                       <label className="flex items-center justify-between gap-2 text-xs text-[#1D1917]">
                         <span>Los lint</span>
-                        <input
-                          type="number"
-                          min={0}
+                        <PriceInput
                           value={draft.prices.standaloneExtras.losLint}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
+                          onChange={(nextPrice) =>
+                            updateDraft((prev) => ({
                               ...prev,
                               prices: {
                                 ...prev.prices,
                                 standaloneExtras: {
                                   ...prev.prices.standaloneExtras,
-                                  losLint: Number(e.target.value) || 0,
+                                  losLint: nextPrice,
                                 },
                               },
                             }))
@@ -1934,18 +2066,16 @@ export function AdminPanelModal({
                       </label>
                       <label className="flex items-center justify-between gap-2 text-xs text-[#1D1917]">
                         <span>Sluier bij boeket</span>
-                        <input
-                          type="number"
-                          min={0}
+                        <PriceInput
                           value={draft.prices.extrasWithBouquet.sluier}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
+                          onChange={(nextPrice) =>
+                            updateDraft((prev) => ({
                               ...prev,
                               prices: {
                                 ...prev.prices,
                                 extrasWithBouquet: {
                                   ...prev.prices.extrasWithBouquet,
-                                  sluier: Number(e.target.value) || 0,
+                                  sluier: nextPrice,
                                 },
                               },
                             }))
@@ -1955,18 +2085,16 @@ export function AdminPanelModal({
                       </label>
                       <label className="flex items-center justify-between gap-2 text-xs text-[#1D1917]">
                         <span>Lint bij boeket</span>
-                        <input
-                          type="number"
-                          min={0}
+                        <PriceInput
                           value={draft.prices.extrasWithBouquet.lint}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
+                          onChange={(nextPrice) =>
+                            updateDraft((prev) => ({
                               ...prev,
                               prices: {
                                 ...prev.prices,
                                 extrasWithBouquet: {
                                   ...prev.prices.extrasWithBouquet,
-                                  lint: Number(e.target.value) || 0,
+                                  lint: nextPrice,
                                 },
                               },
                             }))
@@ -1976,18 +2104,16 @@ export function AdminPanelModal({
                       </label>
                       <label className="flex items-center justify-between gap-2 text-xs text-[#1D1917]">
                         <span>Gipskruid naam</span>
-                        <input
-                          type="number"
-                          min={0}
+                        <PriceInput
                           value={draft.prices.extrasWithBouquet.gipsnaam}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
+                          onChange={(nextPrice) =>
+                            updateDraft((prev) => ({
                               ...prev,
                               prices: {
                                 ...prev.prices,
                                 extrasWithBouquet: {
                                   ...prev.prices.extrasWithBouquet,
-                                  gipsnaam: Number(e.target.value) || 0,
+                                  gipsnaam: nextPrice,
                                 },
                               },
                             }))
@@ -1997,18 +2123,16 @@ export function AdminPanelModal({
                       </label>
                       <label className="flex items-center justify-between gap-2 text-xs text-[#1D1917]">
                         <span>Gipskruid rand</span>
-                        <input
-                          type="number"
-                          min={0}
+                        <PriceInput
                           value={draft.prices.extrasWithBouquet.gipsrand}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
+                          onChange={(nextPrice) =>
+                            updateDraft((prev) => ({
                               ...prev,
                               prices: {
                                 ...prev.prices,
                                 extrasWithBouquet: {
                                   ...prev.prices.extrasWithBouquet,
-                                  gipsrand: Number(e.target.value) || 0,
+                                  gipsrand: nextPrice,
                                 },
                               },
                             }))
@@ -2026,18 +2150,16 @@ export function AdminPanelModal({
                     <div className="mt-3 space-y-2.5">
                       <label className="flex items-center justify-between gap-2 text-xs text-[#1D1917]">
                         <span>Trosrozen (vanaf)</span>
-                        <input
-                          type="number"
-                          min={0}
+                        <PriceInput
                           value={draft.prices.startingPrices.trosrozen}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
+                          onChange={(nextPrice) =>
+                            updateDraft((prev) => ({
                               ...prev,
                               prices: {
                                 ...prev.prices,
                                 startingPrices: {
                                   ...prev.prices.startingPrices,
-                                  trosrozen: Number(e.target.value) || 0,
+                                  trosrozen: nextPrice,
                                 },
                               },
                             }))
@@ -2047,18 +2169,16 @@ export function AdminPanelModal({
                       </label>
                       <label className="flex items-center justify-between gap-2 text-xs text-[#1D1917]">
                         <span>Mixed bouquets (vanaf)</span>
-                        <input
-                          type="number"
-                          min={0}
+                        <PriceInput
                           value={draft.prices.startingPrices.mixed}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
+                          onChange={(nextPrice) =>
+                            updateDraft((prev) => ({
                               ...prev,
                               prices: {
                                 ...prev.prices,
                                 startingPrices: {
                                   ...prev.prices.startingPrices,
-                                  mixed: Number(e.target.value) || 0,
+                                  mixed: nextPrice,
                                 },
                               },
                             }))
@@ -2068,18 +2188,16 @@ export function AdminPanelModal({
                       </label>
                       <label className="flex items-center justify-between gap-2 text-xs text-[#1D1917]">
                         <span>Bloemenmanden (vanaf)</span>
-                        <input
-                          type="number"
-                          min={0}
+                        <PriceInput
                           value={draft.prices.startingPrices.manden}
-                          onChange={(e) =>
-                            setDraft((prev) => ({
+                          onChange={(nextPrice) =>
+                            updateDraft((prev) => ({
                               ...prev,
                               prices: {
                                 ...prev.prices,
                                 startingPrices: {
                                   ...prev.prices.startingPrices,
-                                  manden: Number(e.target.value) || 0,
+                                  manden: nextPrice,
                                 },
                               },
                             }))
@@ -2097,16 +2215,19 @@ export function AdminPanelModal({
         <div className="mt-6 flex items-center justify-end border-t border-[#E6E0D8] pt-5">
           <button
             type="button"
-            onClick={handleSave}
-            className="inline-flex items-center gap-2 rounded-md bg-[#5C1B28] px-5 py-2.5 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D]"
+            disabled={isSaving}
+            onClick={() => void handleSave()}
+            className="inline-flex items-center gap-2 rounded-md bg-[#5C1B28] px-5 py-2.5 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D] disabled:opacity-60"
           >
             {savedNotice ? (
               <>
                 <Check className="h-4 w-4" />
                 <span>Wijzigingen opgeslagen</span>
               </>
+            ) : isSaving ? (
+              <span>Opslaan...</span>
             ) : (
-              <span>Wijzigingen toepassen</span>
+              <span>Opslaan &amp; toepassen</span>
             )}
           </button>
         </div>

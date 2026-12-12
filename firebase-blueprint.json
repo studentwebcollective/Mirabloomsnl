@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "AdminWriteTicket": {
+      "title": "AdminWriteTicket",
+      "description": "Write-only authorization proof written atomically alongside Beheringspaneel updates",
+      "type": "object",
+      "properties": {
+        "passcode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["passcode", "createdAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Storefront configuration, pricing, availability, texts, and media references",
+      "type": "object",
+      "properties": {
+        "heroSubtitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "heroCtaLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "orderChannel": {
+          "type": "string",
+          "enum": ["whatsapp", "instagram"]
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "logoSrc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "aboutPhotoSrc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "availability": {
+          "type": "object"
+        },
+        "occasions": {
+          "type": "array"
+        },
+        "reviews": {
+          "type": "array"
+        },
+        "homepageCards": {
+          "type": "array"
+        },
+        "roseColors": {
+          "type": "array"
+        },
+        "catalogItems": {
+          "type": "array"
+        },
+        "weddingGallery": {
+          "type": "array"
+        },
+        "lookbookPhotos": {
+          "type": "array"
+        },
+        "prices": {
+          "type": "object"
+        },
+        "texts": {
+          "type": "object"
+        },
+        "lastWriteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "heroSubtitle",
+        "heroCtaLabel",
+        "orderChannel",
+        "whatsappNumber",
+        "logoSrc",
+        "aboutPhotoSrc",
+        "availability",
+        "occasions",
+        "reviews",
+        "homepageCards",
+        "roseColors",
+        "catalogItems",
+        "weddingGallery",
+        "lookbookPhotos",
+        "prices",
+        "texts",
+        "lastWriteId",
+        "updatedAt"
+      ]
+    },
+    "SiteMedia": {
+      "title": "SiteMedia",
+      "description": "Compressed uploaded photo stored as a dedicated Firestore document referenced by fb-media://{id}",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500000
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "lastWriteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "dataUrl", "active", "lastWriteId", "updatedAt"]
+    },
+    "CustomerReview": {
+      "title": "CustomerReview",
+      "description": "Customer testimonial displayed in Kind words from you",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "occasion": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "lastWriteId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "author", "occasion", "text", "visible", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/adminWrites/{writeId}": {
+      "schema": { "$ref": "#/entities/AdminWriteTicket" },
+      "description": "Write-only atomic passcode tickets for Beheringspaneel mutations"
+    },
+    "/siteConfig/{docId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Primary storefront configuration document at /siteConfig/main"
+    },
+    "/siteMedia/{mediaId}": {
+      "schema": { "$ref": "#/entities/SiteMedia" },
+      "description": "Compressed uploaded bouquet and branding photos"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/CustomerReview" },
+      "description": "Customer-submitted storefront reviews"
+    }
+  }
+}

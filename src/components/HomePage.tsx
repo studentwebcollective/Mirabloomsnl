@@ -6,7 +6,7 @@ import { AboutStoryBlock } from './AboutSection';
 interface HomePageProps {
   siteConfig: SiteConfig;
   onNavigate: (page: PageId) => void;
-  onAddReview: (author: string, occasion: string, text: string) => void;
+  onAddReview: (author: string, occasion: string, text: string) => Promise<void>;
 }
 
 export function HomePage({
@@ -19,6 +19,8 @@ export function HomePage({
   const [reviewAuthor, setReviewAuthor] = useState('');
   const [reviewOccasion, setReviewOccasion] = useState('');
   const [reviewText, setReviewText] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewThankYou, setReviewThankYou] = useState(false);
 
   const scrollReviews = (dir: -1 | 1) => {
@@ -27,16 +29,30 @@ export function HomePage({
     el.scrollBy({ left: dir * 320, behavior: 'smooth' });
   };
 
-  const handleSubmitReview = (e: FormEvent) => {
+  const handleSubmitReview = async (e: FormEvent) => {
     e.preventDefault();
     if (!reviewAuthor.trim() || !reviewText.trim()) return;
-    onAddReview(reviewAuthor.trim(), reviewOccasion.trim(), reviewText.trim());
-    setReviewAuthor('');
-    setReviewOccasion('');
-    setReviewText('');
-    setReviewFormOpen(false);
-    setReviewThankYou(true);
-    window.setTimeout(() => setReviewThankYou(false), 4500);
+    setReviewError(null);
+    setReviewSubmitting(true);
+    try {
+      await onAddReview(
+        reviewAuthor.trim(),
+        reviewOccasion.trim(),
+        reviewText.trim()
+      );
+      setReviewAuthor('');
+      setReviewOccasion('');
+      setReviewText('');
+      setReviewFormOpen(false);
+      setReviewThankYou(true);
+      window.setTimeout(() => setReviewThankYou(false), 4500);
+    } catch {
+      setReviewError(
+        'Kon je review niet plaatsen. Probeer het over een moment opnieuw.'
+      );
+    } finally {
+      setReviewSubmitting(false);
+    }
   };
 
   return (
@@ -267,12 +283,16 @@ export function HomePage({
                   className="mt-1.5 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] p-3.5 text-sm text-[#1D1917] focus:border-[#5C1B28] focus:outline-none"
                 />
               </div>
+              {reviewError && (
+                <p className="mt-3 text-xs text-[#9B3B2B]">{reviewError}</p>
+              )}
               <div className="mt-4 flex justify-end">
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center rounded-md bg-[#5C1B28] px-5 py-2.5 text-xs font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D]"
+                  disabled={reviewSubmitting}
+                  className="inline-flex items-center justify-center rounded-md bg-[#5C1B28] px-5 py-2.5 text-xs font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D] disabled:opacity-60"
                 >
-                  Plaats review
+                  {reviewSubmitting ? 'Bezig met plaatsen...' : 'Plaats review'}
                 </button>
               </div>
             </form>

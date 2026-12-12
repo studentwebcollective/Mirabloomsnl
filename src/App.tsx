@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
 import { AdminPanelModal } from './components/AdminPanelModal';
 import { CollectionPage } from './components/CollectionPage';
@@ -16,11 +16,22 @@ import {
   INSTAGRAM_HANDLE,
   isWhatsAppConfigured,
   PageId,
+  ReviewItem,
   SiteConfig,
 } from './data/catalog';
-
-const STORAGE_KEY = 'mirablooms_site_config_v3';
-const PREV_STORAGE_KEY = 'mirablooms_site_config_v2';
+import {
+  fetchCloudStoreSnapshot,
+  hideCloudReview,
+  resolveMediaInConfig,
+  saveCloudSiteConfig,
+  submitCloudReview,
+} from './data/cloudStore';
+import {
+  idbLoadSiteConfig,
+  persistSiteConfig,
+  PREV_STORAGE_KEY,
+  STORAGE_KEY,
+} from './data/storage';
 
 const VALID_PAGES: PageId[] = [
   'home',
@@ -43,6 +54,12 @@ const SEASONAL_CATEGORY_IDS = [
   'moederdag',
   'valentijnsdag',
 ] as const;
+
+export interface SaveConfigResult {
+  ok: boolean;
+  cloudSynced: boolean;
+  message?: string;
+}
 
 function getInitialPage(): PageId {
   const hash = window.location.hash.replace('#', '') as PageId;
@@ -70,163 +87,169 @@ const LEGACY_MIXED_PAGE_DESC =
 const LEGACY_WINTERSTOP_NOTE =
   'Momenteel niet beschikbaar (winterstop bij de kweker)';
 
+function hydrateParsedConfig(parsed: Partial<SiteConfig>): SiteConfig {
+  const baseHydratedCatalog = parsed.catalogItems?.length
+    ? parsed.catalogItems
+        .filter((item) => item.id !== 'mixed-bloemenmand')
+        .map((item) => {
+          if (
+            (item.category === 'mixed' || item.category === 'trosrozen') &&
+            LEGACY_MIXED_DESCRIPTIONS.has(item.description)
+          ) {
+            const freshMatch = DEFAULT_SITE_CONFIG.catalogItems.find(
+              (d) => d.id === item.id
+            );
+            return {
+              ...item,
+              subtitle: freshMatch?.subtitle ?? item.subtitle,
+              description: '',
+            };
+          }
+          return item;
+        })
+    : DEFAULT_SITE_CONFIG.catalogItems;
+
+  const missingSeasonalCatalog = SEASONAL_CATEGORY_IDS.flatMap((catId) =>
+    baseHydratedCatalog.some((item) => item.category === catId)
+      ? []
+      : DEFAULT_SITE_CONFIG.catalogItems.filter((item) => item.category === catId)
+  );
+
+  const hydratedCatalog = [...baseHydratedCatalog, ...missingSeasonalCatalog];
+
+  const baseLookbookPhotos = parsed.lookbookPhotos?.length
+    ? parsed.lookbookPhotos
+    : DEFAULT_SITE_CONFIG.lookbookPhotos;
+
+  const missingSeasonalPhotos = SEASONAL_CATEGORY_IDS.flatMap((catId) =>
+    baseLookbookPhotos.some((photo) => photo.category === catId)
+      ? []
+      : DEFAULT_SITE_CONFIG.lookbookPhotos.filter(
+          (photo) => photo.category === catId
+        )
+  );
+
+  const hydratedLookbookPhotos = [
+    ...baseLookbookPhotos,
+    ...missingSeasonalPhotos,
+  ].map((photo) => {
+    if (photo.category === 'moederdag' && photo.categoryLabel === 'Moederdag') {
+      return { ...photo, categoryLabel: 'Moederdag Bloemen' };
+    }
+    if (
+      photo.category === 'valentijnsdag' &&
+      photo.categoryLabel === 'Valentijnsdag'
+    ) {
+      return { ...photo, categoryLabel: 'Valentijnsdagbloemen' };
+    }
+    return photo;
+  });
+
+  const hydratedMixedDesc =
+    parsed.texts?.pages?.mixedDescription === LEGACY_MIXED_PAGE_DESC
+      ? DEFAULT_SITE_CONFIG.texts.pages.mixedDescription
+      : parsed.texts?.pages?.mixedDescription ??
+        DEFAULT_SITE_CONFIG.texts.pages.mixedDescription;
+
+  const hydratedTrosNote =
+    parsed.availability?.trosrozenNote === LEGACY_WINTERSTOP_NOTE
+      ? DEFAULT_SITE_CONFIG.availability.trosrozenNote
+      : parsed.availability?.trosrozenNote ??
+        DEFAULT_SITE_CONFIG.availability.trosrozenNote;
+
+  const hydratedOrderNote =
+    parsed.texts?.about?.orderNote ===
+    '@mirabloomsnl · Direct persoonlijk contact'
+      ? DEFAULT_SITE_CONFIG.texts.about.orderNote
+      : parsed.texts?.about?.orderNote ??
+        DEFAULT_SITE_CONFIG.texts.about.orderNote;
+
+  const hydratedOccasions = (
+    parsed.occasions?.length
+      ? parsed.occasions
+      : DEFAULT_SITE_CONFIG.occasions
+  ).map((occ) => {
+    if (occ.id === 'moederdag' && occ.title === 'Moederdag') {
+      return { ...occ, title: 'Moederdag Bloemen' };
+    }
+    if (occ.id === 'valentijnsdag' && occ.title === 'Valentijnsdag') {
+      return { ...occ, title: 'Valentijnsdagbloemen' };
+    }
+    return occ;
+  });
+
+  return {
+    ...DEFAULT_SITE_CONFIG,
+    ...parsed,
+    orderChannel:
+      parsed.orderChannel === 'instagram' && !parsed.whatsappNumber?.trim()
+        ? 'whatsapp'
+        : parsed.orderChannel ?? 'whatsapp',
+    whatsappNumber:
+      parsed.whatsappNumber && parsed.whatsappNumber.trim()
+        ? parsed.whatsappNumber
+        : DEFAULT_SITE_CONFIG.whatsappNumber,
+    logoSrc: parsed.logoSrc || DEFAULT_SITE_CONFIG.logoSrc,
+    aboutPhotoSrc: parsed.aboutPhotoSrc || DEFAULT_SITE_CONFIG.aboutPhotoSrc,
+    availability: {
+      ...DEFAULT_SITE_CONFIG.availability,
+      ...parsed.availability,
+      trosrozenNote: hydratedTrosNote,
+    },
+    occasions: hydratedOccasions,
+    reviews: Array.isArray(parsed.reviews)
+      ? parsed.reviews
+      : DEFAULT_SITE_CONFIG.reviews,
+    homepageCards: parsed.homepageCards?.length
+      ? DEFAULT_SITE_CONFIG.homepageCards.map(
+          (defCard) =>
+            parsed.homepageCards?.find(
+              (c) => c.id === defCard.id || c.targetPage === defCard.targetPage
+            ) ?? defCard
+        )
+      : DEFAULT_SITE_CONFIG.homepageCards,
+    roseColors: parsed.roseColors?.length
+      ? parsed.roseColors
+      : DEFAULT_SITE_CONFIG.roseColors,
+    catalogItems: hydratedCatalog,
+    weddingGallery: parsed.weddingGallery?.length
+      ? parsed.weddingGallery
+      : DEFAULT_SITE_CONFIG.weddingGallery,
+    lookbookPhotos: hydratedLookbookPhotos,
+    prices: parsed.prices ?? DEFAULT_SITE_CONFIG.prices,
+    texts: {
+      ...DEFAULT_SITE_CONFIG.texts,
+      ...parsed.texts,
+      about: {
+        ...DEFAULT_SITE_CONFIG.texts.about,
+        ...parsed.texts?.about,
+        orderNote: hydratedOrderNote,
+      },
+      pages: {
+        ...DEFAULT_SITE_CONFIG.texts.pages,
+        ...parsed.texts?.pages,
+        mixedDescription: hydratedMixedDesc,
+      },
+      termsAndCare: {
+        ...DEFAULT_SITE_CONFIG.texts.termsAndCare,
+        ...parsed.texts?.termsAndCare,
+      },
+      footer: {
+        ...DEFAULT_SITE_CONFIG.texts.footer,
+        ...parsed.texts?.footer,
+      },
+    },
+  };
+}
+
 function hydrateSiteConfig(): SiteConfig {
   try {
     const savedV3 = localStorage.getItem(STORAGE_KEY);
     if (savedV3) {
       const parsed = JSON.parse(savedV3) as Partial<SiteConfig>;
-      const baseHydratedCatalog = parsed.catalogItems?.length
-        ? parsed.catalogItems
-            .filter((item) => item.id !== 'mixed-bloemenmand')
-            .map((item) => {
-              if (
-                (item.category === 'mixed' || item.category === 'trosrozen') &&
-                LEGACY_MIXED_DESCRIPTIONS.has(item.description)
-              ) {
-                const freshMatch = DEFAULT_SITE_CONFIG.catalogItems.find(
-                  (d) => d.id === item.id
-                );
-                return {
-                  ...item,
-                  subtitle: freshMatch?.subtitle ?? item.subtitle,
-                  description: '',
-                };
-              }
-              return item;
-            })
-        : DEFAULT_SITE_CONFIG.catalogItems;
-
-      const missingSeasonalCatalog = SEASONAL_CATEGORY_IDS.flatMap((catId) =>
-        baseHydratedCatalog.some((item) => item.category === catId)
-          ? []
-          : DEFAULT_SITE_CONFIG.catalogItems.filter(
-              (item) => item.category === catId
-            )
-      );
-
-      const hydratedCatalog = [...baseHydratedCatalog, ...missingSeasonalCatalog];
-
-      const baseLookbookPhotos = parsed.lookbookPhotos?.length
-        ? parsed.lookbookPhotos
-        : DEFAULT_SITE_CONFIG.lookbookPhotos;
-
-      const missingSeasonalPhotos = SEASONAL_CATEGORY_IDS.flatMap((catId) =>
-        baseLookbookPhotos.some((photo) => photo.category === catId)
-          ? []
-          : DEFAULT_SITE_CONFIG.lookbookPhotos.filter(
-              (photo) => photo.category === catId
-            )
-      );
-
-      const hydratedLookbookPhotos = [
-        ...baseLookbookPhotos,
-        ...missingSeasonalPhotos,
-      ].map((photo) => {
-        if (photo.category === 'moederdag' && photo.categoryLabel === 'Moederdag') {
-          return { ...photo, categoryLabel: 'Moederdag Bloemen' };
-        }
-        if (
-          photo.category === 'valentijnsdag' &&
-          photo.categoryLabel === 'Valentijnsdag'
-        ) {
-          return { ...photo, categoryLabel: 'Valentijnsdagbloemen' };
-        }
-        return photo;
-      });
-
-      const hydratedMixedDesc =
-        parsed.texts?.pages?.mixedDescription === LEGACY_MIXED_PAGE_DESC
-          ? DEFAULT_SITE_CONFIG.texts.pages.mixedDescription
-          : parsed.texts?.pages?.mixedDescription ??
-            DEFAULT_SITE_CONFIG.texts.pages.mixedDescription;
-
-      const hydratedTrosNote =
-        parsed.availability?.trosrozenNote === LEGACY_WINTERSTOP_NOTE
-          ? DEFAULT_SITE_CONFIG.availability.trosrozenNote
-          : parsed.availability?.trosrozenNote ??
-            DEFAULT_SITE_CONFIG.availability.trosrozenNote;
-
-      const hydratedOrderNote =
-        parsed.texts?.about?.orderNote ===
-        '@mirabloomsnl · Direct persoonlijk contact'
-          ? DEFAULT_SITE_CONFIG.texts.about.orderNote
-          : parsed.texts?.about?.orderNote ??
-            DEFAULT_SITE_CONFIG.texts.about.orderNote;
-
-      const hydratedOccasions = (
-        parsed.occasions?.length
-          ? parsed.occasions
-          : DEFAULT_SITE_CONFIG.occasions
-      ).map((occ) => {
-        if (occ.id === 'moederdag' && occ.title === 'Moederdag') {
-          return { ...occ, title: 'Moederdag Bloemen' };
-        }
-        if (occ.id === 'valentijnsdag' && occ.title === 'Valentijnsdag') {
-          return { ...occ, title: 'Valentijnsdagbloemen' };
-        }
-        return occ;
-      });
-
-      return {
-        ...DEFAULT_SITE_CONFIG,
-        ...parsed,
-        orderChannel:
-          parsed.orderChannel === 'instagram' && !parsed.whatsappNumber?.trim()
-            ? 'whatsapp'
-            : parsed.orderChannel ?? 'whatsapp',
-        whatsappNumber:
-          parsed.whatsappNumber && parsed.whatsappNumber.trim()
-            ? parsed.whatsappNumber
-            : DEFAULT_SITE_CONFIG.whatsappNumber,
-        logoSrc: parsed.logoSrc || DEFAULT_SITE_CONFIG.logoSrc,
-        aboutPhotoSrc: parsed.aboutPhotoSrc || DEFAULT_SITE_CONFIG.aboutPhotoSrc,
-        availability: {
-          ...DEFAULT_SITE_CONFIG.availability,
-          ...parsed.availability,
-          trosrozenNote: hydratedTrosNote,
-        },
-        occasions: hydratedOccasions,
-        reviews: Array.isArray(parsed.reviews)
-          ? parsed.reviews
-          : DEFAULT_SITE_CONFIG.reviews,
-        homepageCards: parsed.homepageCards?.length
-          ? parsed.homepageCards
-          : DEFAULT_SITE_CONFIG.homepageCards,
-        roseColors: parsed.roseColors?.length
-          ? parsed.roseColors
-          : DEFAULT_SITE_CONFIG.roseColors,
-        catalogItems: hydratedCatalog,
-        weddingGallery: parsed.weddingGallery?.length
-          ? parsed.weddingGallery
-          : DEFAULT_SITE_CONFIG.weddingGallery,
-        lookbookPhotos: hydratedLookbookPhotos,
-        prices: parsed.prices ?? DEFAULT_SITE_CONFIG.prices,
-        texts: {
-          ...DEFAULT_SITE_CONFIG.texts,
-          ...parsed.texts,
-          about: {
-            ...DEFAULT_SITE_CONFIG.texts.about,
-            ...parsed.texts?.about,
-            orderNote: hydratedOrderNote,
-          },
-          pages: {
-            ...DEFAULT_SITE_CONFIG.texts.pages,
-            ...parsed.texts?.pages,
-            mixedDescription: hydratedMixedDesc,
-          },
-          termsAndCare: {
-            ...DEFAULT_SITE_CONFIG.texts.termsAndCare,
-            ...parsed.texts?.termsAndCare,
-          },
-          footer: {
-            ...DEFAULT_SITE_CONFIG.texts.footer,
-            ...parsed.texts?.footer,
-          },
-        },
-      };
+      return hydrateParsedConfig(parsed);
     }
 
-    // Preserve WhatsApp number, channel and pricing from v2 while loading updated catalog defaults
     const savedV2 = localStorage.getItem(PREV_STORAGE_KEY);
     if (savedV2) {
       const parsedV2 = JSON.parse(savedV2) as Partial<SiteConfig>;
@@ -246,19 +269,114 @@ function hydrateSiteConfig(): SiteConfig {
   return DEFAULT_SITE_CONFIG;
 }
 
+function mergeReviews(
+  cloudReviews: ReviewItem[],
+  configReviews: ReviewItem[]
+): ReviewItem[] {
+  const seen = new Set<string>();
+  const merged: ReviewItem[] = [];
+  for (const r of [...cloudReviews, ...configReviews]) {
+    if (!seen.has(r.id)) {
+      seen.add(r.id);
+      merged.push(r);
+    }
+  }
+  return merged;
+}
+
 export default function App() {
   const [currentPage, setCurrentPage] = useState<PageId>(getInitialPage);
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(hydrateSiteConfig);
   const [toastTitle, setToastTitle] = useState<string | null>(null);
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
 
+  const hasCloudConfigRef = useRef(false);
+  const cloudReviewsRef = useRef<ReviewItem[]>([]);
+
+  // Load local IndexedDB cache immediately as fallback before cloud snapshot arrives
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(siteConfig));
-    } catch {
-      // Ignore storage write errors
-    }
-  }, [siteConfig]);
+    let active = true;
+    void idbLoadSiteConfig().then((stored) => {
+      if (!active || !stored || hasCloudConfigRef.current) return;
+      setSiteConfig(hydrateParsedConfig(stored));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Efficient one-time cloud fetch on load with permanent IndexedDB media caching
+  useEffect(() => {
+    let active = true;
+    void fetchCloudStoreSnapshot()
+      .then(({ rawConfig, mediaMap, reviews }) => {
+        if (!active) return;
+        cloudReviewsRef.current = reviews;
+        if (rawConfig) {
+          hasCloudConfigRef.current = true;
+          const resolved = resolveMediaInConfig(
+            rawConfig,
+            mediaMap,
+            DEFAULT_SITE_CONFIG
+          );
+          const hydrated = hydrateParsedConfig(resolved);
+          const merged: SiteConfig = {
+            ...hydrated,
+            reviews: mergeReviews(reviews, hydrated.reviews),
+          };
+          setSiteConfig(merged);
+          void persistSiteConfig(merged);
+        } else if (reviews.length > 0) {
+          setSiteConfig((prev) => ({
+            ...prev,
+            reviews: mergeReviews(reviews, prev.reviews),
+          }));
+        }
+      })
+      .catch((err) => {
+        console.warn('Cloud snapshot fallback active:', err);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSaveConfig = useCallback(
+    async (next: SiteConfig, passcode: string): Promise<SaveConfigResult> => {
+      setSiteConfig(next);
+      void persistSiteConfig(next);
+
+      try {
+        const nextReviewIds = new Set(next.reviews.map((r) => r.id));
+        const removedCloudReviews = cloudReviewsRef.current.filter(
+          (r) => !nextReviewIds.has(r.id)
+        );
+        for (const rev of removedCloudReviews) {
+          await hideCloudReview(rev.id, passcode);
+        }
+
+        const cloudOnlyIds = new Set(cloudReviewsRef.current.map((r) => r.id));
+        const configToSave: SiteConfig = {
+          ...next,
+          reviews: next.reviews.filter((r) => !cloudOnlyIds.has(r.id)),
+        };
+
+        await saveCloudSiteConfig(configToSave, passcode);
+        hasCloudConfigRef.current = true;
+        return { ok: true, cloudSynced: true };
+      } catch (err) {
+        return {
+          ok: false,
+          cloudSynced: false,
+          message:
+            err instanceof Error
+              ? `Opslaan naar de live server is mislukt: ${err.message}`
+              : 'Opslaan naar de live server is mislukt. Probeer het opnieuw.',
+        };
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     const onHashChange = () => {
@@ -300,19 +418,17 @@ export default function App() {
   );
 
   const handleAddReview = useCallback(
-    (author: string, occasion: string, text: string) => {
-      setSiteConfig((prev) => ({
-        ...prev,
-        reviews: [
-          {
-            id: `rev-${Date.now()}`,
-            author,
-            occasion: occasion || 'Boeket op maat',
-            text,
-          },
-          ...prev.reviews,
-        ],
-      }));
+    async (author: string, occasion: string, text: string): Promise<void> => {
+      const created = await submitCloudReview(author, occasion, text);
+      cloudReviewsRef.current = [created, ...cloudReviewsRef.current];
+      setSiteConfig((prev) => {
+        const next: SiteConfig = {
+          ...prev,
+          reviews: mergeReviews([created], prev.reviews),
+        };
+        void persistSiteConfig(next);
+        return next;
+      });
     },
     []
   );
@@ -424,7 +540,7 @@ export default function App() {
         isOpen={adminPanelOpen}
         onClose={() => setAdminPanelOpen(false)}
         siteConfig={siteConfig}
-        onSaveConfig={setSiteConfig}
+        onSaveConfig={handleSaveConfig}
       />
     </div>
   );

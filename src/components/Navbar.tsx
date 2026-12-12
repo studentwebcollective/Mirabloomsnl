@@ -15,15 +15,15 @@ interface NavbarProps {
 
 const DEFAULT_NAV_PAGES: (
   | 'rozenboeketten'
-  | 'trosrozen'
   | 'mixed'
   | 'extras'
+  | 'trosrozen'
   | 'bruiloften'
 )[] = [
   'rozenboeketten',
-  'trosrozen',
   'mixed',
   'extras',
+  'trosrozen',
   'bruiloften',
 ];
 

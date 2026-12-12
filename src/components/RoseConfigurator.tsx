@@ -169,31 +169,16 @@ export function RoseConfigurator({
         </button>
 
         {/* Page Header */}
-        <div className="mt-4 flex flex-col justify-between gap-4 border-b border-[#E6E0D8] pb-8 md:flex-row md:items-end">
-          <div>
-            <h1
-              className="font-display text-3xl font-medium text-[#1D1917] sm:text-5xl"
-              style={{ textWrap: 'balance' }}
-            >
-              {siteConfig.texts.pages.rozenTitle}
-            </h1>
-            <p className="mt-2 max-w-xl text-sm text-[#57504B]">
-              {siteConfig.texts.pages.rozenDescription}
-            </p>
-          </div>
-          <div className="text-sm text-[#57504B] md:text-right">
-            <p>
-              Actief tarief:{' '}
-              <span className="font-medium text-[#1D1917]">
-                {priceConfig.activeSeason === 'valentijn'
-                  ? priceConfig.seasonLabel
-                  : 'Standaard prijzenlijst'}
-              </span>
-            </p>
-            <p className="text-xs text-[#786E67]">
-              {siteConfig.texts.pages.rozenPackagingNote}
-            </p>
-          </div>
+        <div className="mt-4 border-b border-[#E6E0D8] pb-8">
+          <h1
+            className="font-display text-3xl font-medium text-[#1D1917] sm:text-5xl"
+            style={{ textWrap: 'balance' }}
+          >
+            {siteConfig.texts.pages.rozenTitle}
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-[#57504B]">
+            {siteConfig.texts.pages.rozenDescription}
+          </p>
         </div>
 
         {/* Color Tabs */}

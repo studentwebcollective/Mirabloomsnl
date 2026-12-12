@@ -1289,13 +1289,6 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       imageSrc: '/assets/aistudio/IMG_1076_cfcbf239.jpeg',
     },
     {
-      id: 'card-trosrozen',
-      targetPage: 'trosrozen',
-      label: 'Trosrozen',
-      sublabel: 'Volle knoppen & zachte tinten',
-      imageSrc: '/assets/aistudio/IMG_1091_7ebff67a.jpeg',
-    },
-    {
       id: 'card-mixed',
       targetPage: 'mixed',
       label: 'Mixed Bouquets',
@@ -1308,6 +1301,13 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       label: 'Losse Extra’s',
       sublabel: 'Sluier €25 & lint €15',
       imageSrc: '/assets/aistudio/IMG_1093_3c97a22f.jpeg',
+    },
+    {
+      id: 'card-trosrozen',
+      targetPage: 'trosrozen',
+      label: 'Trosrozen',
+      sublabel: 'Volle knoppen & zachte tinten',
+      imageSrc: '/assets/aistudio/IMG_1091_7ebff67a.jpeg',
     },
     {
       id: 'card-bruiloften',
@@ -1404,38 +1404,86 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
 
 export function compressImageFile(
   file: File,
-  maxDim = 960,
-  quality = 0.78
+  maxDim = 1400,
+  quality = 0.9
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Kon afbeelding niet lezen'));
     reader.onload = () => {
+      const originalDataUrl = String(reader.result ?? '');
+      const isSupportedOriginal =
+        /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(originalDataUrl);
+
+      // Keep exact original file bytes with zero quality loss if already within Firestore limit
+      if (isSupportedOriginal && originalDataUrl.length <= 450000) {
+        resolve(originalDataUrl);
+        return;
+      }
+
       const img = new Image();
       img.onerror = () => reject(new Error('Ongeldige afbeelding'));
       img.onload = () => {
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          if (width >= height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
+        const isPngOrTransparent =
+          file.type === 'image/png' ||
+          originalDataUrl.startsWith('data:image/png');
+
+        const renderAt = (dim: number, q: number): string => {
+          let { width, height } = img;
+          if (width > dim || height > dim) {
+            if (width >= height) {
+              height = Math.round((height * dim) / width);
+              width = dim;
+            } else {
+              width = Math.round((width * dim) / height);
+              height = dim;
+            }
           }
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, width);
+          canvas.height = Math.max(1, height);
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            return originalDataUrl;
+          }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          // WebP supports transparency and provides superior sharpness per byte
+          const webpUrl = canvas.toDataURL('image/webp', q);
+          if (webpUrl.startsWith('data:image/webp')) {
+            return webpUrl;
+          }
+          if (isPngOrTransparent) {
+            const pngUrl = canvas.toDataURL('image/png');
+            if (pngUrl.length <= 450000) {
+              return pngUrl;
+            }
+          }
+          return canvas.toDataURL('image/jpeg', q);
+        };
+
+        const steps: [number, number][] = [
+          [maxDim, quality],
+          [1200, 0.85],
+          [980, 0.8],
+          [780, 0.72],
+          [600, 0.62],
+        ];
+
+        let result = renderAt(steps[0][0], steps[0][1]);
+        for (let i = 1; i < steps.length && result.length > 450000; i++) {
+          result = renderAt(steps[i][0], steps[i][1]);
         }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(String(reader.result));
+
+        if (result.length > 480000) {
+          reject(new Error('Afbeelding is zelfs na verkleinen nog te groot.'));
           return;
         }
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
+        resolve(result);
       };
-      img.src = String(reader.result);
+      img.src = originalDataUrl;
     };
     reader.readAsDataURL(file);
   });
