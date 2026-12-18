@@ -71,7 +71,7 @@ export function HomePage({
                 {siteConfig.texts.brandTitleItalic}
               </span>
             </h1>
-            <p className="mt-3 text-base text-[#57504B] sm:text-lg">
+            <p className="mt-3 whitespace-pre-line text-base text-[#57504B] sm:text-lg">
               {siteConfig.heroSubtitle}
             </p>
 
@@ -79,7 +79,7 @@ export function HomePage({
               <button
                 type="button"
                 onClick={() => onNavigate('rozenboeketten')}
-                className="inline-flex items-center justify-center rounded-md bg-[#5C1B28] px-7 py-3.5 text-xs font-medium uppercase tracking-widest text-[#FAF8F5] transition-colors duration-150 hover:bg-[#46131D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5C1B28] focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center rounded-md bg-[#5C1B28] px-7 py-3.5 whitespace-pre-line text-xs font-medium uppercase tracking-widest text-[#FAF8F5] transition-colors duration-150 hover:bg-[#46131D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5C1B28] focus-visible:ring-offset-2"
               >
                 {siteConfig.heroCtaLabel}
               </button>
@@ -120,7 +120,7 @@ export function HomePage({
                         </div>
 
                         <div className="mt-3 px-0.5 text-center">
-                          <span className="block font-display text-xl font-medium text-[#1D1917] transition-colors group-hover:text-[#5C1B28] sm:text-2xl">
+                          <span className="block whitespace-pre-line font-display text-xl font-medium text-[#1D1917] transition-colors group-hover:text-[#5C1B28] sm:text-2xl">
                             {card.label}
                           </span>
                           {isTrosrozenUnavailable ? (
@@ -128,7 +128,7 @@ export function HomePage({
                               Momenteel niet beschikbaar
                             </span>
                           ) : (
-                            <span className="mt-0.5 block text-xs text-[#786E67]">
+                            <span className="mt-0.5 block whitespace-pre-line text-xs text-[#786E67]">
                               {card.sublabel}
                             </span>
                           )}
@@ -148,10 +148,10 @@ export function HomePage({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <h2 className="font-display text-3xl font-medium italic text-[#1D1917] sm:text-4xl">
+              <h2 className="whitespace-pre-line font-display text-3xl font-medium italic text-[#1D1917] sm:text-4xl">
                 {siteConfig.texts.reviewsHeading}
               </h2>
-              <p className="mt-1 text-sm text-[#57504B]">
+              <p className="mt-1 whitespace-pre-line text-sm text-[#57504B]">
                 {siteConfig.texts.reviewsSubheading}
               </p>
             </div>
@@ -290,15 +290,18 @@ export function HomePage({
                   className="w-[82vw] max-w-sm shrink-0 snap-start rounded-lg border border-[#E6E0D8] bg-white p-5 sm:w-80"
                 >
                   <Quote className="h-4 w-4 text-[#5C1B28]/50" />
-                  <p className="mt-3 text-sm leading-relaxed text-[#1D1917]">
+                  <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#1D1917]">
                     “{review.text}”
                   </p>
                   <footer className="mt-4 border-t border-[#F0EAE2] pt-3 text-xs">
-                    <span className="font-semibold text-[#1D1917]">
+                    <span className="whitespace-pre-line font-semibold text-[#1D1917]">
                       {review.author}
                     </span>
                     {review.occasion && (
-                      <span className="text-[#786E67]"> · {review.occasion}</span>
+                      <span className="whitespace-pre-line text-[#786E67]">
+                        {' '}
+                        · {review.occasion}
+                      </span>
                     )}
                   </footer>
                 </blockquote>

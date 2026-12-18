@@ -2,12 +2,16 @@ import { ArrowLeft, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   buildOrderChatUrl,
+  formatDutchDateLabel,
   formatEuro,
+  formatRibbonStyleLabel,
   PageId,
+  RibbonFontStyle,
   RoseColorId,
   RoseQuantity,
   SiteConfig,
 } from '../data/catalog';
+import { PickupDatePicker } from './PickupDatePicker';
 
 interface RoseConfiguratorProps {
   siteConfig: SiteConfig;
@@ -41,6 +45,8 @@ export function RoseConfigurator({
   const [sluierTekst, setSluierTekst] = useState('');
   const [addLint, setAddLint] = useState(false);
   const [lintTekst, setLintTekst] = useState('');
+  const [lintFontStyle, setLintFontStyle] =
+    useState<RibbonFontStyle>('sierletters');
   const [addGipsNaam, setAddGipsNaam] = useState(false);
   const [gipsNaamTekst, setGipsNaamTekst] = useState('');
   const [addGipsRand, setAddGipsRand] = useState(false);
@@ -96,7 +102,7 @@ export function RoseConfigurator({
       chosenExtras.push(
         `Gepersonaliseerd lint (+${formatEuro(priceConfig.extrasWithBouquet.lint)})${
           lintTekst.trim() ? ` — tekst: "${lintTekst.trim()}"` : ''
-        }`
+        } — lettertype: ${formatRibbonStyleLabel(lintFontStyle)}`
       );
     }
     if (addGipsNaam) {
@@ -132,7 +138,9 @@ export function RoseConfigurator({
     }
 
     if (pickupDate.trim()) {
-      lines.push(`• Gewenste afhaaldatum (Lisserbroek): ${pickupDate.trim()}`);
+      lines.push(
+        `• Gewenste afhaaldatum (Lisserbroek): ${formatDutchDateLabel(pickupDate.trim())}`
+      );
     }
     if (extraWensen.trim()) {
       lines.push(`• Opmerking: ${extraWensen.trim()}`);
@@ -171,12 +179,12 @@ export function RoseConfigurator({
         {/* Page Header */}
         <div className="mt-4 border-b border-[#E6E0D8] pb-8">
           <h1
-            className="font-display text-3xl font-medium text-[#1D1917] sm:text-5xl"
+            className="whitespace-pre-line font-display text-3xl font-medium text-[#1D1917] sm:text-5xl"
             style={{ textWrap: 'balance' }}
           >
             {siteConfig.texts.pages.rozenTitle}
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-[#57504B]">
+          <p className="mt-2 max-w-xl whitespace-pre-line text-sm text-[#57504B]">
             {siteConfig.texts.pages.rozenDescription}
           </p>
         </div>
@@ -256,7 +264,9 @@ export function RoseConfigurator({
                   )}
                 </div>
 
-                <p className="mt-3 text-sm text-[#57504B]">{currentImage.caption}</p>
+                <p className="mt-3 whitespace-pre-line text-sm text-[#57504B]">
+                  {currentImage.caption}
+                </p>
 
                 {/* Thumbnails */}
                 <div className="mt-4 grid grid-cols-6 gap-2">
@@ -288,13 +298,13 @@ export function RoseConfigurator({
           {/* Right: Color Info, Quantity Selector, Extras & Order CTA */}
           <div className="lg:col-span-6">
             <div className="rounded-lg border border-[#E6E0D8] bg-white p-6 sm:p-8">
-              <p className="text-xs font-medium uppercase tracking-wider text-[#786E67]">
+              <p className="whitespace-pre-line text-xs font-medium uppercase tracking-wider text-[#786E67]">
                 {activeColor.subtitle}
               </p>
-              <h3 className="mt-1 font-display text-3xl font-medium text-[#1D1917]">
+              <h3 className="mt-1 whitespace-pre-line font-display text-3xl font-medium text-[#1D1917]">
                 {activeColor.name}
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#57504B]">
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#57504B]">
                 {activeColor.description}
               </p>
 
@@ -415,13 +425,46 @@ export function RoseConfigurator({
                       </span>
                     </label>
                     {addLint && (
-                      <input
-                        type="text"
-                        value={lintTekst}
-                        onChange={(e) => setLintTekst(e.target.value)}
-                        placeholder="Tekst voor op het lint (bijv. Fouad ♥ Bahija of Eid Mubarak)"
-                        className="mt-2.5 w-full rounded-md border border-[#D4CBC0] bg-white px-3 py-2 text-sm text-[#1D1917] placeholder:text-[#9A9088] focus:border-[#5C1B28] focus:outline-none"
-                      />
+                      <div className="mt-2.5 space-y-2.5">
+                        <input
+                          type="text"
+                          value={lintTekst}
+                          onChange={(e) => setLintTekst(e.target.value)}
+                          placeholder="Tekst voor op het lint (bijv. Fouad ♥ Bahija of Eid Mubarak)"
+                          className="w-full rounded-md border border-[#D4CBC0] bg-white px-3 py-2 text-sm text-[#1D1917] placeholder:text-[#9A9088] focus:border-[#5C1B28] focus:outline-none"
+                        />
+                        <div>
+                          <span className="block text-[11px] font-medium uppercase tracking-wider text-[#786E67]">
+                            Lettertype op het lint
+                          </span>
+                          <div className="mt-1.5 grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setLintFontStyle('sierletters')}
+                              className={`rounded-md border px-3 py-1.5 text-xs transition-colors ${
+                                lintFontStyle === 'sierletters'
+                                  ? 'border-[#5C1B28] bg-[#5C1B28] text-white'
+                                  : 'border-[#D4CBC0] bg-white text-[#1D1917] hover:bg-[#EFEAE2]'
+                              }`}
+                            >
+                              <span className="font-display italic text-sm">
+                                Sierletters
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setLintFontStyle('normaal')}
+                              className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                                lintFontStyle === 'normaal'
+                                  ? 'border-[#5C1B28] bg-[#5C1B28] text-white'
+                                  : 'border-[#D4CBC0] bg-white text-[#1D1917] hover:bg-[#EFEAE2]'
+                              }`}
+                            >
+                              Normaal lettertype
+                            </button>
+                          </div>
+                        </div>
+                      </div>
                     )}
                   </div>
 
@@ -485,13 +528,14 @@ export function RoseConfigurator({
                   >
                     Gewenste afhaaldatum
                   </label>
-                  <input
-                    id="rose-pickup-date"
-                    type="date"
-                    value={pickupDate}
-                    onChange={(e) => setPickupDate(e.target.value)}
-                    className="mt-2 h-11 w-full min-w-0 appearance-none rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3.5 text-sm text-[#1D1917] focus:border-[#5C1B28] focus:outline-none"
-                  />
+                  <div className="mt-2">
+                    <PickupDatePicker
+                      id="rose-pickup-date"
+                      value={pickupDate}
+                      onChange={setPickupDate}
+                      blockedDates={siteConfig.availability.blockedDates}
+                    />
+                  </div>
                 </div>
                 <div className="min-w-0">
                   <label

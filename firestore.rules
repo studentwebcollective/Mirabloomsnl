@@ -82,12 +82,15 @@ service cloud.firestore {
         data.logoSrc is string && data.logoSrc.size() >= 1 && data.logoSrc.size() <= 300 &&
         data.aboutPhotoSrc is string && data.aboutPhotoSrc.size() >= 1 && data.aboutPhotoSrc.size() <= 300 &&
         data.availability is map &&
-        data.availability.keys().hasAll(['trosrozenAvailable', 'trosrozenNote', 'pioenenAvailable', 'pioenenNote']) &&
-        data.availability.keys().hasOnly(['trosrozenAvailable', 'trosrozenNote', 'pioenenAvailable', 'pioenenNote']) &&
+        data.availability.keys().hasAll(['trosrozenAvailable', 'trosrozenNote', 'pioenenAvailable', 'pioenenNote', 'blockedDates']) &&
+        data.availability.keys().hasOnly(['trosrozenAvailable', 'trosrozenNote', 'pioenenAvailable', 'pioenenNote', 'blockedDates']) &&
         data.availability.trosrozenAvailable is bool &&
         data.availability.trosrozenNote is string && data.availability.trosrozenNote.size() <= 400 &&
         data.availability.pioenenAvailable is bool &&
         data.availability.pioenenNote is string && data.availability.pioenenNote.size() <= 400 &&
+        data.availability.blockedDates is list &&
+        data.availability.blockedDates.size() <= 60 &&
+        (data.availability.blockedDates.size() == 0 || data.availability.blockedDates[0] is map) &&
         data.occasions is list && data.occasions.size() <= 10 && (data.occasions.size() == 0 || data.occasions[0] is map) &&
         data.reviews is list && data.reviews.size() <= 100 && (data.reviews.size() == 0 || data.reviews[0] is map) &&
         data.homepageCards is list && data.homepageCards.size() <= 12 && (data.homepageCards.size() == 0 || data.homepageCards[0] is map) &&

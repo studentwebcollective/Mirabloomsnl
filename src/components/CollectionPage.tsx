@@ -2,6 +2,7 @@ import { ArrowLeft, X } from 'lucide-react';
 import { useState } from 'react';
 import {
   buildOrderChatUrl,
+  isLookbookPhotoUnavailable,
   LookbookPhoto,
   OccasionId,
   PageId,
@@ -32,12 +33,16 @@ export function CollectionPage({
       ? siteConfig.occasions.find((occ) => occ.id === mode)
       : undefined;
 
-  const galleryPhotos = siteConfig.lookbookPhotos.filter(
-    (photo) => photo.category === mode
-  );
-
   const trosrozenUnavailable =
     isTrosrozen && !siteConfig.availability.trosrozenAvailable;
+  const occasionDisabled = Boolean(activeOccasion && !activeOccasion.visible);
+
+  const galleryPhotos = siteConfig.lookbookPhotos.filter((photo) => {
+    if (photo.category !== mode) return false;
+    if (isTrosrozen) return true;
+    return !isLookbookPhotoUnavailable(photo, siteConfig.availability)
+      .unavailable;
+  });
 
   const pageTitle = isTrosrozen
     ? siteConfig.texts.pages.trosrozenTitle
@@ -87,18 +92,18 @@ export function CollectionPage({
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1
-                className="font-display text-3xl font-medium text-[#1D1917] sm:text-5xl"
+                className="whitespace-pre-line font-display text-3xl font-medium text-[#1D1917] sm:text-5xl"
                 style={{ textWrap: 'balance' }}
               >
                 {pageTitle}
               </h1>
               {trosrozenUnavailable && (
-                <span className="rounded-md border border-[#9B3B2B]/25 bg-[#9B3B2B]/10 px-3 py-1 text-xs font-medium text-[#8A3022]">
+                <span className="whitespace-pre-line rounded-md border border-[#9B3B2B]/25 bg-[#9B3B2B]/10 px-3 py-1 text-xs font-medium text-[#8A3022]">
                   {siteConfig.availability.trosrozenNote}
                 </span>
               )}
             </div>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#57504B] sm:text-base">
+            <p className="mt-3 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-[#57504B] sm:text-base">
               {pageDescription}
             </p>
           </div>
@@ -150,7 +155,7 @@ export function CollectionPage({
                       className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   </div>
-                  <p className="w-full break-words px-3 py-2.5 text-xs font-medium leading-snug text-[#1D1917]">
+                  <p className="w-full whitespace-pre-line break-words px-3 py-2.5 text-xs font-medium leading-snug text-[#1D1917]">
                     {photo.title}
                   </p>
                 </button>
@@ -194,14 +199,21 @@ export function CollectionPage({
                 <p className="text-xs font-medium uppercase tracking-wider text-[#786E67]">
                   {lightboxPhoto.categoryLabel}
                 </p>
-                <h3 className="mt-1.5 font-display text-2xl font-medium text-[#1D1917]">
+                <h3 className="mt-1.5 whitespace-pre-line font-display text-2xl font-medium text-[#1D1917]">
                   {lightboxPhoto.title}
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#57504B]">
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#57504B]">
                   {lightboxPhoto.detail}
                 </p>
               </div>
-              {!trosrozenUnavailable && (
+              {trosrozenUnavailable ||
+              occasionDisabled ||
+              isLookbookPhotoUnavailable(lightboxPhoto, siteConfig.availability)
+                .unavailable ? (
+                <div className="mt-6 rounded-md border border-[#E6E0D8] bg-[#F3EFE9] px-4 py-2.5 text-center text-xs font-medium text-[#786E67]">
+                  Momenteel niet beschikbaar
+                </div>
+              ) : (
                 <a
                   href={lightboxHref}
                   target="_blank"

@@ -93,6 +93,15 @@ export function dehydrateSiteConfig(config: SiteConfig): {
       trosrozenNote: clampString(config.availability.trosrozenNote, 400),
       pioenenAvailable: Boolean(config.availability.pioenenAvailable),
       pioenenNote: clampString(config.availability.pioenenNote, 400),
+      blockedDates: (config.availability.blockedDates ?? [])
+        .slice(0, 60)
+        .filter((b) => Boolean(b.startDate))
+        .map((b) => ({
+          id: clampString(b.id || `blk-${b.startDate}`, 60),
+          startDate: clampString(b.startDate, 20),
+          endDate: clampString(b.endDate || b.startDate, 20),
+          reason: clampString(b.reason ?? '', 120),
+        })),
     },
     occasions: config.occasions.slice(0, 10).map((occ) => ({
       ...occ,

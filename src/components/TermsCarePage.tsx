@@ -23,12 +23,12 @@ export function TermsCarePage({ siteConfig, onNavigate }: TermsCarePageProps) {
 
         <div className="mt-4 border-b border-[#E6E0D8] pb-8">
           <h1
-            className="font-sans text-2xl font-bold tracking-tight text-[#1D1917] sm:text-4xl"
+            className="whitespace-pre-line font-sans text-2xl font-bold tracking-tight text-[#1D1917] sm:text-4xl"
             style={{ textWrap: 'balance' }}
           >
             {termsAndCare.pageTitle}
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#57504B] sm:text-base">
+          <p className="mt-3 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-[#57504B] sm:text-base">
             {termsAndCare.pageSubtitle}
           </p>
         </div>
@@ -36,7 +36,7 @@ export function TermsCarePage({ siteConfig, onNavigate }: TermsCarePageProps) {
         <div className="mt-10 grid grid-cols-1 gap-12 md:grid-cols-2 md:gap-16">
           {/* Bloemverzorging (1. 2. 3.) */}
           <div>
-            <h2 className="font-sans text-xl font-bold tracking-tight text-[#5C1B28] sm:text-2xl">
+            <h2 className="whitespace-pre-line font-sans text-xl font-bold tracking-tight text-[#5C1B28] sm:text-2xl">
               {termsAndCare.careTitle}
             </h2>
             <ol className="mt-5 space-y-3.5 text-sm leading-relaxed text-[#4A433E]">
@@ -45,7 +45,7 @@ export function TermsCarePage({ siteConfig, onNavigate }: TermsCarePageProps) {
                   <span className="shrink-0 font-semibold text-[#5C1B28] tabular-nums">
                     {idx + 1}.
                   </span>
-                  <span>{tip}</span>
+                  <span className="whitespace-pre-line">{tip}</span>
                 </li>
               ))}
             </ol>
@@ -53,7 +53,7 @@ export function TermsCarePage({ siteConfig, onNavigate }: TermsCarePageProps) {
 
           {/* Algemene Voorwaarden (-) */}
           <div>
-            <h2 className="font-sans text-xl font-bold tracking-tight text-[#5C1B28] sm:text-2xl">
+            <h2 className="whitespace-pre-line font-sans text-xl font-bold tracking-tight text-[#5C1B28] sm:text-2xl">
               {termsAndCare.termsTitle}
             </h2>
             <ul className="mt-5 space-y-3.5 text-sm leading-relaxed text-[#4A433E]">
@@ -62,7 +62,7 @@ export function TermsCarePage({ siteConfig, onNavigate }: TermsCarePageProps) {
                   <span aria-hidden="true" className="shrink-0 font-semibold text-[#5C1B28]">
                     -
                   </span>
-                  <span>{item}</span>
+                  <span className="whitespace-pre-line">{item}</span>
                 </li>
               ))}
             </ul>

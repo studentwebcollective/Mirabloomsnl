@@ -47,53 +47,53 @@ export function AboutStoryBlock({
 
       {/* Brand Story & Practical Pickup Info */}
       <div className="lg:col-span-7">
-        <p className="text-xs font-medium uppercase tracking-widest text-[#786E67]">
+        <p className="whitespace-pre-line text-xs font-medium uppercase tracking-widest text-[#786E67]">
           {aboutTexts.eyebrow}
         </p>
         <HeadingTag
-          className="mt-2 font-display text-3xl font-medium text-[#1D1917] sm:text-4xl lg:text-5xl"
+          className="mt-2 whitespace-pre-line font-display text-3xl font-medium text-[#1D1917] sm:text-4xl lg:text-5xl"
           style={{ textWrap: 'balance' }}
         >
           {aboutTexts.heading}
         </HeadingTag>
 
         <div className="mt-5 space-y-4 text-sm leading-relaxed text-[#57504B] sm:text-base">
-          <p>{aboutTexts.paragraph1}</p>
-          <p>{aboutTexts.paragraph2}</p>
+          <p className="whitespace-pre-line">{aboutTexts.paragraph1}</p>
+          <p className="whitespace-pre-line">{aboutTexts.paragraph2}</p>
         </div>
 
         {/* Pickup & Order Practicalities */}
         <div className="mt-8 grid grid-cols-1 gap-6 border-t border-[#E6E0D8] pt-6 sm:grid-cols-3">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#786E67]">
+            <p className="whitespace-pre-line text-xs font-medium uppercase tracking-wider text-[#786E67]">
               {aboutTexts.pickupLabel}
             </p>
-            <p className="mt-1 text-sm font-medium text-[#1D1917]">
+            <p className="mt-1 whitespace-pre-line text-sm font-medium text-[#1D1917]">
               {aboutTexts.pickupValue}
             </p>
-            <p className="mt-0.5 text-xs text-[#57504B]">
+            <p className="mt-0.5 whitespace-pre-line text-xs text-[#57504B]">
               {aboutTexts.pickupNote}
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#786E67]">
+            <p className="whitespace-pre-line text-xs font-medium uppercase tracking-wider text-[#786E67]">
               {aboutTexts.orderLabel}
             </p>
             <p className="mt-1 text-sm font-medium text-[#1D1917]">
               {usingWhatsApp ? 'Via WhatsApp' : 'Via Instagram DM'}
             </p>
-            <p className="mt-0.5 text-xs text-[#57504B]">
+            <p className="mt-0.5 whitespace-pre-line text-xs text-[#57504B]">
               {aboutTexts.orderNote || `@${INSTAGRAM_HANDLE}`}
             </p>
           </div>
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#786E67]">
+            <p className="whitespace-pre-line text-xs font-medium uppercase tracking-wider text-[#786E67]">
               {aboutTexts.qualityLabel}
             </p>
-            <p className="mt-1 text-sm font-medium text-[#1D1917]">
+            <p className="mt-1 whitespace-pre-line text-sm font-medium text-[#1D1917]">
               {aboutTexts.qualityValue}
             </p>
-            <p className="mt-0.5 text-xs text-[#57504B]">
+            <p className="mt-0.5 whitespace-pre-line text-xs text-[#57504B]">
               {aboutTexts.qualityNote}
             </p>
           </div>

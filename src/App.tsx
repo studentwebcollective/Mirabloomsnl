@@ -207,6 +207,9 @@ function hydrateParsedConfig(parsed: Partial<SiteConfig>): SiteConfig {
       ...DEFAULT_SITE_CONFIG.availability,
       ...parsed.availability,
       trosrozenNote: hydratedTrosNote,
+      blockedDates: Array.isArray(parsed.availability?.blockedDates)
+        ? parsed.availability.blockedDates
+        : DEFAULT_SITE_CONFIG.availability.blockedDates,
     },
     occasions: hydratedOccasions,
     reviews: Array.isArray(parsed.reviews)

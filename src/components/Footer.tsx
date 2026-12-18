@@ -37,10 +37,10 @@ export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps
                 {siteConfig.texts.brandTitleItalic}
               </span>
             </button>
-            <p className="mt-1 text-xs uppercase tracking-widest text-[#786E67]">
+            <p className="mt-1 whitespace-pre-line text-xs uppercase tracking-widest text-[#786E67]">
               {siteConfig.heroSubtitle}
             </p>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#57504B]">
+            <p className="mt-4 max-w-sm whitespace-pre-line text-sm leading-relaxed text-[#57504B]">
               {siteConfig.texts.footer.description}
             </p>
           </div>
@@ -55,7 +55,7 @@ export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps
                   <button
                     type="button"
                     onClick={() => onNavigate(card.targetPage)}
-                    className="hover:text-[#1D1917]"
+                    className="whitespace-pre-line text-left hover:text-[#1D1917]"
                   >
                     {card.label}
                   </button>
@@ -87,7 +87,7 @@ export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps
               Contact &amp; Afhalen
             </p>
             <ul className="mt-3 space-y-2 text-sm text-[#57504B]">
-              <li>{siteConfig.texts.footer.pickupLine}</li>
+              <li className="whitespace-pre-line">{siteConfig.texts.footer.pickupLine}</li>
               {usingWhatsApp && (
                 <li>
                   WhatsApp:{' '}
@@ -122,7 +122,7 @@ export function Footer({ siteConfig, onNavigate, onOpenAdminPanel }: FooterProps
             {siteConfig.texts.brandTitleItalic}
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <p>{siteConfig.texts.footer.bottomNote}</p>
+            <p className="whitespace-pre-line">{siteConfig.texts.footer.bottomNote}</p>
             <button
               type="button"
               onClick={onOpenAdminPanel}

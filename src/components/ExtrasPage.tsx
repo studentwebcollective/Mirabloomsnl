@@ -4,7 +4,10 @@ import {
   buildOrderChatUrl,
   CatalogItem,
   formatEuro,
+  formatRibbonStyleLabel,
+  isLookbookPhotoUnavailable,
   PageId,
+  RibbonFontStyle,
   SiteConfig,
 } from '../data/catalog';
 
@@ -25,12 +28,16 @@ export function ExtrasPage({
   const [standaloneRibbonColor, setStandaloneRibbonColor] = useState(
     'Wit satijn met gouden letters'
   );
+  const [lintFontStyle, setLintFontStyle] =
+    useState<RibbonFontStyle>('sierletters');
 
   const standaloneItems = siteConfig.catalogItems.filter(
     (item) => item.category === 'losse-extras'
   );
   const inspirationPhotos = siteConfig.lookbookPhotos.filter(
-    (photo) => photo.category === 'extras'
+    (photo) =>
+      photo.category === 'extras' &&
+      !isLookbookPhotoUnavailable(photo, siteConfig.availability).unavailable
   );
 
   const buildStandaloneMessage = (item: CatalogItem): string => {
@@ -49,6 +56,7 @@ export function ExtrasPage({
     }
     if (!isVeil) {
       lines.push(`• Kleur lint & opdruk: ${standaloneRibbonColor}`);
+      lines.push(`• Lettertype: ${formatRibbonStyleLabel(lintFontStyle)}`);
       if (standaloneRibbonText.trim()) {
         lines.push(`• Gewenste tekst op lint: "${standaloneRibbonText.trim()}"`);
       }
@@ -82,12 +90,12 @@ export function ExtrasPage({
 
         <div className="mt-4 border-b border-[#E6E0D8] pb-8">
           <h1
-            className="font-display text-3xl font-medium text-[#1D1917] sm:text-5xl"
+            className="whitespace-pre-line font-display text-3xl font-medium text-[#1D1917] sm:text-5xl"
             style={{ textWrap: 'balance' }}
           >
             {siteConfig.texts.pages.extrasTitle}
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#57504B] sm:text-base">
+          <p className="mt-3 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-[#57504B] sm:text-base">
             {siteConfig.texts.pages.extrasDescription}
           </p>
         </div>
@@ -116,14 +124,14 @@ export function ExtrasPage({
                 <div className="flex flex-col justify-between p-6 sm:col-span-7">
                   <div>
                     <div className="flex items-baseline justify-between gap-4">
-                      <h2 className="font-display text-2xl font-medium text-[#1D1917]">
+                      <h2 className="whitespace-pre-line font-display text-2xl font-medium text-[#1D1917]">
                         {item.title}
                       </h2>
                       <span className="font-display text-2xl font-semibold text-[#5C1B28] tabular-nums shrink-0">
                         {formatEuro(price)}
                       </span>
                     </div>
-                    <p className="mt-2 text-sm leading-relaxed text-[#57504B]">
+                    <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#57504B]">
                       {item.description}
                     </p>
 
@@ -181,6 +189,37 @@ export function ExtrasPage({
                             className="mt-1.5 h-11 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3.5 text-sm text-[#1D1917] placeholder:text-[#9A9088] focus:border-[#5C1B28] focus:outline-none"
                           />
                         </div>
+                        <div>
+                          <span className="block text-xs font-medium uppercase tracking-wider text-[#57504B]">
+                            Lettertype op het lint
+                          </span>
+                          <div className="mt-1.5 grid grid-cols-2 gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setLintFontStyle('sierletters')}
+                              className={`rounded-md border px-3 py-2 text-xs transition-colors ${
+                                lintFontStyle === 'sierletters'
+                                  ? 'border-[#5C1B28] bg-[#5C1B28] text-white'
+                                  : 'border-[#D4CBC0] bg-[#FAF8F5] text-[#1D1917] hover:bg-[#EFEAE2]'
+                              }`}
+                            >
+                              <span className="font-display italic text-sm">
+                                Sierletters
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setLintFontStyle('normaal')}
+                              className={`rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
+                                lintFontStyle === 'normaal'
+                                  ? 'border-[#5C1B28] bg-[#5C1B28] text-white'
+                                  : 'border-[#D4CBC0] bg-[#FAF8F5] text-[#1D1917] hover:bg-[#EFEAE2]'
+                              }`}
+                            >
+                              Normaal lettertype
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -225,10 +264,10 @@ export function ExtrasPage({
                   />
                 </div>
                 <figcaption className="p-3">
-                  <p className="break-words text-xs font-medium leading-snug text-[#1D1917]">
+                  <p className="whitespace-pre-line break-words text-xs font-medium leading-snug text-[#1D1917]">
                     {photo.title}
                   </p>
-                  <p className="mt-1 break-words text-[11px] leading-relaxed text-[#786E67]">
+                  <p className="mt-1 whitespace-pre-line break-words text-[11px] leading-relaxed text-[#786E67]">
                     {photo.detail}
                   </p>
                 </figcaption>

@@ -1,4 +1,5 @@
 import {
+  CalendarOff,
   Check,
   Lock,
   Plus,
@@ -9,8 +10,10 @@ import {
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import type { SaveConfigResult } from '../App';
 import {
+  BlockedDateRange,
   buildOrderChatUrl,
   compressImageFile,
+  formatDutchDateLabel,
   LookbookCategory,
   LookbookPhoto,
   normalizeWhatsAppNumber,
@@ -170,6 +173,9 @@ export function AdminPanelModal({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [blockStartDate, setBlockStartDate] = useState('');
+  const [blockEndDate, setBlockEndDate] = useState('');
+  const [blockReason, setBlockReason] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -182,6 +188,9 @@ export function AdminPanelModal({
       setSavedNotice(false);
       setPasswordInput('');
       setPasswordError(false);
+      setBlockStartDate('');
+      setBlockEndDate('');
+      setBlockReason('');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -447,6 +456,32 @@ export function AdminPanelModal({
     await persistAndReport(draftRef.current);
   };
 
+  const handleAddBlockedDate = async () => {
+    if (!blockStartDate) return;
+    const end =
+      blockEndDate && blockEndDate >= blockStartDate
+        ? blockEndDate
+        : blockStartDate;
+    const newEntry: BlockedDateRange = {
+      id: `blk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      startDate: blockStartDate,
+      endDate: end,
+      reason: blockReason.trim(),
+    };
+    setBlockStartDate('');
+    setBlockEndDate('');
+    setBlockReason('');
+    await commitNow((prev) => ({
+      ...prev,
+      availability: {
+        ...prev.availability,
+        blockedDates: [...(prev.availability.blockedDates ?? []), newEntry]
+          .sort((a, b) => a.startDate.localeCompare(b.startDate))
+          .slice(0, 60),
+      },
+    }));
+  };
+
   const activeRoseColorObj =
     draft.roseColors.find((c) => c.id === selectedRoseColor) ??
     draft.roseColors[0];
@@ -697,8 +732,8 @@ export function AdminPanelModal({
                         </button>
                       </div>
                       {!draft.availability.trosrozenAvailable && (
-                        <input
-                          type="text"
+                        <textarea
+                          rows={2}
                           value={draft.availability.trosrozenNote}
                           onChange={(e) =>
                             updateDraft((prev) => ({
@@ -710,7 +745,7 @@ export function AdminPanelModal({
                             }))
                           }
                           placeholder="Melding op de website"
-                          className="mt-3 h-9 w-full rounded border border-[#D4CBC0] bg-white px-2.5 text-xs text-[#1D1917]"
+                          className="mt-3 w-full rounded border border-[#D4CBC0] bg-white px-2.5 py-1.5 text-xs text-[#1D1917]"
                         />
                       )}
                     </div>
@@ -745,8 +780,8 @@ export function AdminPanelModal({
                         </button>
                       </div>
                       {!draft.availability.pioenenAvailable && (
-                        <input
-                          type="text"
+                        <textarea
+                          rows={2}
                           value={draft.availability.pioenenNote}
                           onChange={(e) =>
                             updateDraft((prev) => ({
@@ -758,11 +793,134 @@ export function AdminPanelModal({
                             }))
                           }
                           placeholder="Melding bij pioenrozen"
-                          className="mt-3 h-9 w-full rounded border border-[#D4CBC0] bg-white px-2.5 text-xs text-[#1D1917]"
+                          className="mt-3 w-full rounded border border-[#D4CBC0] bg-white px-2.5 py-1.5 text-xs text-[#1D1917]"
                         />
                       )}
                     </div>
                   </div>
+                </div>
+
+                {/* 2b. Geblokkeerde afhaaldata & vakanties */}
+                <div className="rounded-lg border border-[#E6E0D8] bg-white p-5">
+                  <div className="flex items-center gap-2">
+                    <CalendarOff className="h-4 w-4 text-[#5C1B28]" />
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#1D1917]">
+                      Geblokkeerde afhaaldata &amp; vakanties
+                    </p>
+                  </div>
+                  <p className="mt-1 text-xs text-[#786E67]">
+                    Blokkeer losse datums of een periode (bijv. 29 t/m 31 december). Klanten kunnen deze dagen niet kiezen als afhaaldatum.
+                  </p>
+
+                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+                    <div className="min-w-0 sm:col-span-3">
+                      <label className="block text-[11px] font-medium text-[#57504B]">
+                        Van datum *
+                      </label>
+                      <input
+                        type="date"
+                        value={blockStartDate}
+                        onChange={(e) => {
+                          const nextStart = e.target.value;
+                          setBlockStartDate(nextStart);
+                          if (blockEndDate && blockEndDate < nextStart) {
+                            setBlockEndDate(nextStart);
+                          }
+                        }}
+                        className="mt-1 h-10 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 text-xs text-[#1D1917]"
+                      />
+                    </div>
+                    <div className="min-w-0 sm:col-span-3">
+                      <label className="block text-[11px] font-medium text-[#57504B]">
+                        T/m datum (optioneel)
+                      </label>
+                      <input
+                        type="date"
+                        value={blockEndDate}
+                        min={blockStartDate || undefined}
+                        onChange={(e) => setBlockEndDate(e.target.value)}
+                        className="mt-1 h-10 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 text-xs text-[#1D1917]"
+                      />
+                    </div>
+                    <div className="min-w-0 sm:col-span-3">
+                      <label className="block text-[11px] font-medium text-[#57504B]">
+                        Reden (optioneel)
+                      </label>
+                      <textarea
+                        rows={1}
+                        value={blockReason}
+                        onChange={(e) => setBlockReason(e.target.value)}
+                        placeholder="Bijv. Oud & Nieuw"
+                        className="mt-1 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-2 text-xs text-[#1D1917]"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <button
+                        type="button"
+                        disabled={
+                          !blockStartDate ||
+                          (draft.availability.blockedDates ?? []).length >= 60
+                        }
+                        onClick={() => void handleAddBlockedDate()}
+                        className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-md bg-[#5C1B28] px-3 text-xs font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D] disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Datum blokkeren</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {(draft.availability.blockedDates ?? []).length > 0 ? (
+                    <div className="mt-4 space-y-2">
+                      {(draft.availability.blockedDates ?? []).map((entry) => {
+                        const isSingle =
+                          !entry.endDate || entry.endDate === entry.startDate;
+                        const label = isSingle
+                          ? formatDutchDateLabel(entry.startDate)
+                          : `${formatDutchDateLabel(entry.startDate)} t/m ${formatDutchDateLabel(entry.endDate)}`;
+                        return (
+                          <div
+                            key={entry.id}
+                            className="flex items-center justify-between gap-3 rounded-md border border-[#E6E0D8] bg-[#FAF8F5] px-3.5 py-2.5"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-semibold text-[#1D1917]">
+                                {label}
+                              </p>
+                              {entry.reason && (
+                                <p className="mt-0.5 whitespace-pre-line text-[11px] text-[#786E67]">
+                                  {entry.reason}
+                                </p>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void commitNow((prev) => ({
+                                  ...prev,
+                                  availability: {
+                                    ...prev.availability,
+                                    blockedDates: (
+                                      prev.availability.blockedDates ?? []
+                                    ).filter((b) => b.id !== entry.id),
+                                  },
+                                }))
+                              }
+                              aria-label="Geblokkeerde datum verwijderen"
+                              className="inline-flex shrink-0 items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-[#9B3B2B] hover:bg-[#9B3B2B]/10"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>Verwijder</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-[11px] text-[#786E67]">
+                      Er zijn momenteel geen specifieke datums of periodes geblokkeerd.
+                    </p>
+                  )}
                 </div>
 
                 {/* 3. Seizoenscollecties */}
@@ -854,8 +1012,8 @@ export function AdminPanelModal({
                       <label className="block text-xs text-[#57504B]">
                         Slogan onder MIRA Blooms
                       </label>
-                      <input
-                        type="text"
+                      <textarea
+                        rows={2}
                         value={draft.heroSubtitle}
                         onChange={(e) =>
                           updateDraft((prev) => ({
@@ -863,15 +1021,15 @@ export function AdminPanelModal({
                             heroSubtitle: e.target.value,
                           }))
                         }
-                        className="mt-1 h-10 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3 text-sm text-[#1D1917]"
+                        className="mt-1 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#1D1917]"
                       />
                     </div>
                     <div className="min-w-0">
                       <label className="block text-xs text-[#57504B]">
                         Tekst op de hoofdknop
                       </label>
-                      <input
-                        type="text"
+                      <textarea
+                        rows={2}
                         value={draft.heroCtaLabel}
                         onChange={(e) =>
                           updateDraft((prev) => ({
@@ -879,7 +1037,7 @@ export function AdminPanelModal({
                             heroCtaLabel: e.target.value,
                           }))
                         }
-                        className="mt-1 h-10 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3 text-sm text-[#1D1917]"
+                        className="mt-1 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#1D1917]"
                       />
                     </div>
                   </div>
@@ -932,26 +1090,26 @@ export function AdminPanelModal({
                           <label className="block text-[11px] text-[#786E67]">
                             Titel {idx + 1}
                           </label>
-                          <input
-                            type="text"
+                          <textarea
+                            rows={2}
                             value={card.label}
                             onChange={(e) =>
                               updateCard(card.id, { label: e.target.value })
                             }
-                            className="mt-1 h-9 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 text-sm text-[#1D1917]"
+                            className="mt-1 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-sm text-[#1D1917]"
                           />
                         </div>
                         <div>
                           <label className="block text-[11px] text-[#786E67]">
                             Subtekst
                           </label>
-                          <input
-                            type="text"
+                          <textarea
+                            rows={2}
                             value={card.sublabel}
                             onChange={(e) =>
                               updateCard(card.id, { sublabel: e.target.value })
                             }
-                            className="mt-1 h-9 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 text-sm text-[#1D1917]"
+                            className="mt-1 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-sm text-[#1D1917]"
                           />
                         </div>
                         <div>
@@ -1119,8 +1277,8 @@ export function AdminPanelModal({
                           </div>
 
                           <div className="flex flex-1 flex-col gap-2">
-                            <input
-                              type="text"
+                            <textarea
+                              rows={2}
                               value={photo.title}
                               onChange={(e) =>
                                 updateDraft((prev) => ({
@@ -1134,8 +1292,8 @@ export function AdminPanelModal({
                               }
                               className="w-full rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1 text-xs font-medium text-[#1D1917]"
                             />
-                            <input
-                              type="text"
+                            <textarea
+                              rows={2}
                               value={photo.detail}
                               onChange={(e) =>
                                 updateDraft((prev) => ({
@@ -1281,8 +1439,8 @@ export function AdminPanelModal({
                             className="h-24 w-20 shrink-0 rounded-md object-cover"
                           />
                           <div className="flex flex-1 flex-col justify-between gap-2">
-                            <input
-                              type="text"
+                            <textarea
+                              rows={2}
                               value={img.caption}
                               onChange={(e) =>
                                 updateDraft((prev) => ({
@@ -1378,8 +1536,8 @@ export function AdminPanelModal({
                           className="h-24 w-20 shrink-0 rounded-md object-cover"
                         />
                         <div className="flex flex-1 flex-col justify-between gap-2">
-                          <input
-                            type="text"
+                          <textarea
+                            rows={2}
                             value={photo.title}
                             onChange={(e) =>
                               updateDraft((prev) => ({
@@ -1393,8 +1551,8 @@ export function AdminPanelModal({
                             }
                             className="w-full rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-medium text-[#1D1917]"
                           />
-                          <input
-                            type="text"
+                          <textarea
+                            rows={2}
                             value={photo.detail}
                             onChange={(e) =>
                               updateDraft((prev) => ({
@@ -1488,8 +1646,8 @@ export function AdminPanelModal({
                             className="h-24 w-20 shrink-0 rounded-md object-cover"
                           />
                           <div className="flex flex-1 flex-col justify-between gap-2">
-                            <input
-                              type="text"
+                            <textarea
+                              rows={2}
                               value={photo.title}
                               onChange={(e) =>
                                 updateDraft((prev) => ({
@@ -1503,8 +1661,8 @@ export function AdminPanelModal({
                               }
                               className="w-full rounded border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-medium text-[#1D1917]"
                             />
-                            <input
-                              type="text"
+                            <textarea
+                              rows={2}
                               value={photo.detail}
                               onChange={(e) =>
                                 updateDraft((prev) => ({
@@ -1581,8 +1739,8 @@ export function AdminPanelModal({
                             className="h-24 w-20 shrink-0 rounded-md object-cover"
                           />
                           <div className="flex flex-1 flex-col justify-between gap-2">
-                            <input
-                              type="text"
+                            <textarea
+                              rows={2}
                               value={photo.title}
                               onChange={(e) =>
                                 updateDraft((prev) => ({
@@ -1831,12 +1989,12 @@ export function AdminPanelModal({
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#1D1917]">
                     Over ons verhaal &amp; pagina-uitleg
                   </p>
-                  <input
-                    type="text"
+                  <textarea
+                    rows={2}
                     value={draft.texts.about.heading}
                     onChange={(e) => updateAboutText('heading', e.target.value)}
                     placeholder="Titel verhaal"
-                    className="h-10 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3 text-sm text-[#1D1917]"
+                    className="w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#1D1917]"
                   />
                   <textarea
                     rows={3}

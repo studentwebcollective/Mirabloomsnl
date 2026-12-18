@@ -115,11 +115,21 @@ export interface WeddingGalleryItem {
   title: string;
 }
 
+export type RibbonFontStyle = 'sierletters' | 'normaal';
+
+export interface BlockedDateRange {
+  id: string;
+  startDate: string;
+  endDate: string;
+  reason?: string;
+}
+
 export interface AvailabilityConfig {
   trosrozenAvailable: boolean;
   trosrozenNote: string;
   pioenenAvailable: boolean;
   pioenenNote: string;
+  blockedDates: BlockedDateRange[];
 }
 
 export type OccasionId =
@@ -1277,6 +1287,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     pioenenAvailable: false,
     pioenenNote:
       'Seizoensgebonden · Voorjaar / Zomer (momenteel niet beschikbaar)',
+    blockedDates: [],
   },
   occasions: DEFAULT_OCCASIONS,
   reviews: DEFAULT_REVIEWS,
@@ -1615,4 +1626,96 @@ export function getOrderedCategoryCards(
   }
 
   return ordered;
+}
+
+export function isIsoDateBlocked(
+  isoDate: string,
+  blockedDates: BlockedDateRange[] = []
+): BlockedDateRange | undefined {
+  if (!isoDate) return undefined;
+  return blockedDates.find((range) => {
+    const start = range.startDate;
+    const end = range.endDate || range.startDate;
+    if (!start) return false;
+    return isoDate >= start && isoDate <= end;
+  });
+}
+
+const DUTCH_MONTHS = [
+  'januari',
+  'februari',
+  'maart',
+  'april',
+  'mei',
+  'juni',
+  'juli',
+  'augustus',
+  'september',
+  'oktober',
+  'november',
+  'december',
+];
+
+const DUTCH_WEEKDAYS_SHORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+
+export function formatDutchDateLabel(isoDate: string): string {
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return isoDate;
+  }
+  const [y, m, d] = parts;
+  const dt = new Date(y, m - 1, d);
+  const weekday = DUTCH_WEEKDAYS_SHORT[dt.getDay()] ?? '';
+  const monthName = DUTCH_MONTHS[m - 1] ?? '';
+  return `${weekday} ${d} ${monthName} ${y}`.trim();
+}
+
+export function isLookbookPhotoUnavailable(
+  photo: LookbookPhoto,
+  availability: AvailabilityConfig
+): { unavailable: boolean; reason?: string } {
+  const haystack = `${photo.id} ${photo.title} ${photo.detail}`.toLowerCase();
+  if (
+    !availability.trosrozenAvailable &&
+    (photo.category === 'trosrozen' || /trosro(os|zen)/.test(haystack))
+  ) {
+    return {
+      unavailable: true,
+      reason: availability.trosrozenNote || 'Trosrozen zijn momenteel niet beschikbaar',
+    };
+  }
+  if (!availability.pioenenAvailable && /pioen/.test(haystack)) {
+    return {
+      unavailable: true,
+      reason:
+        availability.pioenenNote ||
+        'Pioenrozen zijn momenteel buiten het seizoen niet beschikbaar',
+    };
+  }
+  return { unavailable: false };
+}
+
+export function containsUnavailableFlowerRequest(
+  text: string,
+  availability: AvailabilityConfig
+): string | null {
+  const clean = text.trim().toLowerCase();
+  if (!clean) return null;
+  if (!availability.pioenenAvailable && /pioen(roos|rozen|en)?/.test(clean)) {
+    return (
+      availability.pioenenNote ||
+      'Pioenrozen zijn momenteel niet beschikbaar. Verwijder pioenrozen uit je wensen om een aanvraag te sturen.'
+    );
+  }
+  if (!availability.trosrozenAvailable && /trosro(os|zen)/.test(clean)) {
+    return (
+      availability.trosrozenNote ||
+      'Trosrozen zijn momenteel niet beschikbaar. Verwijder trosrozen uit je wensen om door te gaan.'
+    );
+  }
+  return null;
+}
+
+export function formatRibbonStyleLabel(style: RibbonFontStyle): string {
+  return style === 'sierletters' ? 'Sierletters' : 'Normaal lettertype';
 }

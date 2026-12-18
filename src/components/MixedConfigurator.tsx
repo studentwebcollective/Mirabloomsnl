@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import {
   buildOrderChatUrl,
+  containsUnavailableFlowerRequest,
+  formatDutchDateLabel,
   formatEuro,
+  formatRibbonStyleLabel,
   OccasionId,
   PageId,
+  RibbonFontStyle,
   SiteConfig,
 } from '../data/catalog';
+import { PickupDatePicker } from './PickupDatePicker';
 
 export type ConfiguratorMode = 'trosrozen' | 'mixed' | OccasionId;
 
@@ -117,6 +122,8 @@ export function MixedConfigurator({
   const [pickupDate, setPickupDate] = useState('');
   const [addLint, setAddLint] = useState(false);
   const [lintText, setLintText] = useState('');
+  const [lintFontStyle, setLintFontStyle] =
+    useState<RibbonFontStyle>('sierletters');
   const [addSluier, setAddSluier] = useState(false);
   const [sluierText, setSluierText] = useState('');
   const [addGipsNaam, setAddGipsNaam] = useState(false);
@@ -139,6 +146,7 @@ export function MixedConfigurator({
     setPickupDate('');
     setAddLint(false);
     setLintText('');
+    setLintFontStyle('sierletters');
     setAddSluier(false);
     setSluierText('');
     setAddGipsNaam(false);
@@ -177,7 +185,7 @@ export function MixedConfigurator({
       lines.push(
         `• Extra: Gepersonaliseerd lint (+${formatEuro(
           priceConfig.extrasWithBouquet.lint
-        )})${lintText.trim() ? ` — tekst: "${lintText.trim()}"` : ''}`
+        )})${lintText.trim() ? ` — tekst: "${lintText.trim()}"` : ''} — lettertype: ${formatRibbonStyleLabel(lintFontStyle)}`
       );
     }
     if (addSluier) {
@@ -198,13 +206,23 @@ export function MixedConfigurator({
       lines.push(`• Richtprijs totaal: ${formatEuro(totalEstimate)}`);
     }
     if (pickupDate.trim()) {
-      lines.push(`• Gewenste afhaaldatum (Lisserbroek): ${pickupDate.trim()}`);
+      lines.push(
+        `• Gewenste afhaaldatum (Lisserbroek): ${formatDutchDateLabel(pickupDate.trim())}`
+      );
     }
     if (freeNotes.trim()) {
       lines.push(``, `Mijn wensen (kleuren & bloemen):`, freeNotes.trim());
     }
     return lines.join('\n');
   };
+
+  const isCollectionDisabled =
+    unavailable || (activeOccasion ? !activeOccasion.visible : false);
+  const unavailableFlowerError = containsUnavailableFlowerRequest(
+    freeNotes,
+    siteConfig.availability
+  );
+  const orderBlocked = isCollectionDisabled || Boolean(unavailableFlowerError);
 
   const orderMessage = buildOrderMessage();
   const orderHref = buildOrderChatUrl(siteConfig, orderMessage);
@@ -221,9 +239,9 @@ export function MixedConfigurator({
         <p className="mt-1 text-sm text-[#57504B]">{copy.subtitle}</p>
       </div>
 
-      {unavailable && (
+      {isCollectionDisabled && (
         <div className="mt-5 flex flex-col justify-between gap-3 rounded-md border border-[#9B3B2B]/25 bg-[#9B3B2B]/10 p-4 sm:flex-row sm:items-center">
-          <p className="text-xs font-medium text-[#8A3022] sm:text-sm">
+          <p className="whitespace-pre-line text-xs font-medium text-[#8A3022] sm:text-sm">
             {unavailableNote || 'Momenteel niet beschikbaar'} — bekijk hieronder alvast eerdere creaties of kies voor Rozenboeketten.
           </p>
           {onNavigate && (
@@ -241,7 +259,9 @@ export function MixedConfigurator({
       {mode === 'mixed' && !siteConfig.availability.pioenenAvailable && (
         <div className="mt-5 rounded-md border border-[#E6E0D8] bg-[#FAF8F5] px-4 py-2.5 text-xs text-[#57504B]">
           <span className="font-semibold text-[#8A4A3D]">Pioenrozen:</span>{' '}
-          {siteConfig.availability.pioenenNote}
+          <span className="whitespace-pre-line">
+            {siteConfig.availability.pioenenNote}
+          </span>
         </div>
       )}
 
@@ -310,6 +330,11 @@ export function MixedConfigurator({
               placeholder={copy.notesPlaceholder}
               className="mt-1.5 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] p-3.5 text-sm text-[#1D1917] focus:border-[#5C1B28] focus:outline-none"
             />
+            {unavailableFlowerError && (
+              <p className="mt-2 rounded-md border border-[#9B3B2B]/30 bg-[#9B3B2B]/10 px-3 py-2 text-xs font-medium text-[#8A3022]">
+                {unavailableFlowerError} — kies andere bloemen om je aanvraag te versturen.
+              </p>
+            )}
             <div className="mt-2 space-y-0.5 text-xs text-[#786E67]">
               <p>Scroll naar beneden voor voorbeelden uit deze collectie ter inspiratie.</p>
               <p>Heb je eigen inspo-foto’s? Die kun je straks direct meesturen in het WhatsApp-bericht.</p>
@@ -326,13 +351,15 @@ export function MixedConfigurator({
               >
                 Gewenste afhaaldatum (Lisserbroek)
               </label>
-              <input
-                id={`pickup-date-${mode}`}
-                type="date"
-                value={pickupDate}
-                onChange={(e) => setPickupDate(e.target.value)}
-                className="mt-1.5 h-11 w-full min-w-0 appearance-none rounded-md border border-[#D4CBC0] bg-white px-3.5 text-sm text-[#1D1917] focus:border-[#5C1B28] focus:outline-none"
-              />
+              <div className="mt-1.5">
+                <PickupDatePicker
+                  id={`pickup-date-${mode}`}
+                  value={pickupDate}
+                  onChange={setPickupDate}
+                  blockedDates={siteConfig.availability.blockedDates}
+                  bgClass="bg-white"
+                />
+              </div>
             </div>
 
             <div className="space-y-2.5 pt-1">
@@ -356,13 +383,41 @@ export function MixedConfigurator({
                   </span>
                 </label>
                 {addLint && (
-                  <input
-                    type="text"
-                    value={lintText}
-                    onChange={(e) => setLintText(e.target.value)}
-                    placeholder="Tekst voor op het lint"
-                    className="mt-2.5 h-10 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3 text-sm text-[#1D1917] placeholder:text-[#9A9088] focus:border-[#5C1B28] focus:outline-none"
-                  />
+                  <div className="mt-2.5 space-y-2">
+                    <input
+                      type="text"
+                      value={lintText}
+                      onChange={(e) => setLintText(e.target.value)}
+                      placeholder="Tekst voor op het lint"
+                      className="h-10 w-full rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3 text-sm text-[#1D1917] placeholder:text-[#9A9088] focus:border-[#5C1B28] focus:outline-none"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setLintFontStyle('sierletters')}
+                        className={`rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+                          lintFontStyle === 'sierletters'
+                            ? 'border-[#5C1B28] bg-[#5C1B28] text-white'
+                            : 'border-[#D4CBC0] bg-[#FAF8F5] text-[#1D1917] hover:bg-[#EFEAE2]'
+                        }`}
+                      >
+                        <span className="font-display italic text-sm">
+                          Sierletters
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLintFontStyle('normaal')}
+                        className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                          lintFontStyle === 'normaal'
+                            ? 'border-[#5C1B28] bg-[#5C1B28] text-white'
+                            : 'border-[#D4CBC0] bg-[#FAF8F5] text-[#1D1917] hover:bg-[#EFEAE2]'
+                        }`}
+                      >
+                        Normaal lettertype
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
 
@@ -429,7 +484,7 @@ export function MixedConfigurator({
                 {formatEuro(totalEstimate)}
               </span>
             </div>
-            {unavailable ? (
+            {orderBlocked ? (
               <span className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-[#E6E0D8] px-5 py-3.5 text-sm font-medium text-[#786E67]">
                 Momenteel niet beschikbaar
               </span>

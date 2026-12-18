@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   buildOrderChatUrl,
+  isLookbookPhotoUnavailable,
   LookbookCategory,
   LookbookPhoto,
   SiteConfig,
@@ -30,10 +31,14 @@ export function LookbookGallery({
   const [showAll, setShowAll] = useState(true);
   const [lightboxPhoto, setLightboxPhoto] = useState<LookbookPhoto | null>(null);
 
+  const availablePhotos = siteConfig.lookbookPhotos.filter(
+    (p) => !isLookbookPhotoUnavailable(p, siteConfig.availability).unavailable
+  );
+
   const filteredPhotos =
     activeCategory === 'alles'
-      ? siteConfig.lookbookPhotos
-      : siteConfig.lookbookPhotos.filter((p) => p.category === activeCategory);
+      ? availablePhotos
+      : availablePhotos.filter((p) => p.category === activeCategory);
 
   const visiblePhotos =
     activeCategory === 'alles' && !showAll
@@ -89,12 +94,12 @@ export function LookbookGallery({
         <div className="flex flex-col justify-between gap-6 border-b border-[#E6E0D8] pb-8 md:flex-row md:items-end">
           <div>
             <h2
-              className="font-display text-3xl font-medium text-[#1D1917] sm:text-4xl"
+              className="whitespace-pre-line font-display text-3xl font-medium text-[#1D1917] sm:text-4xl"
               style={{ textWrap: 'balance' }}
             >
               {siteConfig.texts.pages.portfolioTitle}
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-[#57504B]">
+            <p className="mt-2 max-w-2xl whitespace-pre-line text-sm text-[#57504B]">
               {siteConfig.texts.pages.portfolioDescription}
             </p>
           </div>
@@ -104,7 +109,11 @@ export function LookbookGallery({
             aria-label="Filter galerij"
             className="flex flex-wrap gap-1.5"
           >
-            {CATEGORIES.map((cat) => (
+            {CATEGORIES.filter(
+              (cat) =>
+                cat.id !== 'trosrozen' ||
+                siteConfig.availability.trosrozenAvailable
+            ).map((cat) => (
               <button
                 key={cat.id}
                 type="button"
@@ -146,7 +155,7 @@ export function LookbookGallery({
                 <p className="text-[11px] uppercase tracking-wider text-white/80">
                   {photo.categoryLabel}
                 </p>
-                <p className="mt-0.5 break-words text-sm font-medium leading-snug text-white">
+                <p className="mt-0.5 whitespace-pre-line break-words text-sm font-medium leading-snug text-white">
                   {photo.title}
                 </p>
               </div>
@@ -215,29 +224,40 @@ export function LookbookGallery({
                 <p className="text-xs font-medium uppercase tracking-wider text-[#786E67]">
                   {lightboxPhoto.categoryLabel}
                 </p>
-                <h3 className="mt-1.5 font-display text-2xl font-medium text-[#1D1917]">
+                <h3 className="mt-1.5 whitespace-pre-line font-display text-2xl font-medium text-[#1D1917]">
                   {lightboxPhoto.title}
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#57504B]">
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#57504B]">
                   {lightboxPhoto.detail}
                 </p>
               </div>
 
               <div className="mt-8 border-t border-[#E6E0D8] pt-5">
-                <p className="text-xs text-[#786E67]">
-                  Afhalen op afspraak in Lisserbroek · Aanpasbaar naar wens
-                </p>
-                <a
-                  href={lightboxHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => handleRequestSimilar(lightboxPhoto)}
-                  className="mt-3 inline-flex w-full items-center justify-center rounded-md bg-[#5C1B28] px-4 py-2.5 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D]"
-                >
-                  {usingWhatsApp
-                    ? 'Direct aanvragen via WhatsApp'
-                    : 'Direct aanvragen via Instagram DM'}
-                </a>
+                {isLookbookPhotoUnavailable(
+                  lightboxPhoto,
+                  siteConfig.availability
+                ).unavailable ? (
+                  <span className="inline-flex w-full items-center justify-center rounded-md bg-[#E6E0D8] px-4 py-2.5 text-sm font-medium text-[#786E67]">
+                    Momenteel niet beschikbaar
+                  </span>
+                ) : (
+                  <>
+                    <p className="text-xs text-[#786E67]">
+                      Afhalen op afspraak in Lisserbroek · Aanpasbaar naar wens
+                    </p>
+                    <a
+                      href={lightboxHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => handleRequestSimilar(lightboxPhoto)}
+                      className="mt-3 inline-flex w-full items-center justify-center rounded-md bg-[#5C1B28] px-4 py-2.5 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D]"
+                    >
+                      {usingWhatsApp
+                        ? 'Direct aanvragen via WhatsApp'
+                        : 'Direct aanvragen via Instagram DM'}
+                    </a>
+                  </>
+                )}
               </div>
             </div>
           </div>

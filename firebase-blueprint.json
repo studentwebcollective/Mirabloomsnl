@@ -50,7 +50,8 @@
           "maxLength": 300
         },
         "availability": {
-          "type": "object"
+          "type": "object",
+          "description": "Flower availability toggles, notes, and blocked pickup date ranges"
         },
         "occasions": {
           "type": "array"
