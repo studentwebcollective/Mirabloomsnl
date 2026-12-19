@@ -13,6 +13,9 @@ interface PickupDatePickerProps {
   blockedDates: BlockedDateRange[];
   placeholder?: string;
   bgClass?: string;
+  allowBlockedDates?: boolean;
+  minDate?: string;
+  align?: 'left' | 'right';
 }
 
 const MONTH_NAMES = [
@@ -46,6 +49,9 @@ export function PickupDatePicker({
   blockedDates,
   placeholder = 'Kies een datum',
   bgClass = 'bg-[#FAF8F5]',
+  allowBlockedDates = false,
+  minDate,
+  align = 'left',
 }: PickupDatePickerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -68,12 +74,22 @@ export function PickupDatePicker({
     return today.getMonth();
   });
 
-  // Clear previously selected date if admin later blocks it
+  // Clear previously selected date if admin later blocks it (customer pickers only)
   useEffect(() => {
-    if (value && isIsoDateBlocked(value, blockedDates)) {
+    if (!allowBlockedDates && value && isIsoDateBlocked(value, blockedDates)) {
       onChange('');
     }
-  }, [value, blockedDates, onChange]);
+  }, [allowBlockedDates, value, blockedDates, onChange]);
+
+  useEffect(() => {
+    if (open && !value && minDate && minDate > todayIso) {
+      const [y, m] = minDate.split('-').map(Number);
+      if (Number.isFinite(y) && Number.isFinite(m)) {
+        setViewYear(y);
+        setViewMonth(m - 1);
+      }
+    }
+  }, [open, value, minDate, todayIso]);
 
   useEffect(() => {
     if (!open) return;
@@ -95,6 +111,9 @@ export function PickupDatePicker({
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [open]);
+
+  const effectiveMinIso =
+    minDate && minDate > todayIso ? minDate : todayIso;
 
   const isCurrentMonth =
     viewYear === today.getFullYear() && viewMonth === today.getMonth();
@@ -193,7 +212,9 @@ export function PickupDatePicker({
         <div
           role="dialog"
           aria-label="Kies datum"
-          className="absolute left-0 z-30 mt-2 w-72 rounded-lg border border-[#E6E0D8] bg-white p-3.5 shadow-xl sm:w-80"
+          className={`absolute z-30 mt-2 w-72 rounded-lg border border-[#E6E0D8] bg-white p-3.5 shadow-xl sm:w-80 ${
+            align === 'right' ? 'left-0 sm:left-auto sm:right-0' : 'left-0'
+          }`}
         >
           <div className="flex items-center justify-between gap-2 pb-3">
             <button
@@ -232,9 +253,10 @@ export function PickupDatePicker({
                 return <div key={`empty-${idx}`} className="h-9" />;
               }
 
-              const isPast = cell.iso < todayIso;
+              const isPast = cell.iso < effectiveMinIso;
               const blockedRange = isIsoDateBlocked(cell.iso, blockedDates);
-              const isDisabled = isPast || Boolean(blockedRange);
+              const isDisabled =
+                isPast || (!allowBlockedDates && Boolean(blockedRange));
               const isSelected = value === cell.iso;
 
               return (
@@ -246,7 +268,9 @@ export function PickupDatePicker({
                     blockedRange
                       ? blockedRange.reason || 'Niet beschikbaar op deze dag'
                       : isPast
-                        ? 'Datum ligt in het verleden'
+                        ? minDate && cell.iso >= todayIso
+                          ? 'Einddatum moet op of na de startdatum liggen'
+                          : 'Datum ligt in het verleden'
                         : undefined
                   }
                   onClick={() => {
@@ -258,7 +282,9 @@ export function PickupDatePicker({
                     isSelected
                       ? 'bg-[#5C1B28] font-semibold text-white'
                       : blockedRange
-                        ? 'cursor-not-allowed bg-[#F7ECEA] text-[#9B3B2B]/55 line-through'
+                        ? allowBlockedDates
+                          ? 'bg-[#F7ECEA] text-[#8A3022] hover:bg-[#EFE0DC]'
+                          : 'cursor-not-allowed bg-[#F7ECEA] text-[#9B3B2B]/55 line-through'
                         : isPast
                           ? 'cursor-not-allowed text-[#C7BEB5]'
                           : 'text-[#1D1917] hover:bg-[#F2EFEA]'

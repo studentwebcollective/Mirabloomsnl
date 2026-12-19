@@ -24,6 +24,7 @@ import {
   SeasonMode,
   SiteConfig,
 } from '../data/catalog';
+import { PickupDatePicker } from './PickupDatePicker';
 
 interface AdminPanelModalProps {
   isOpen: boolean;
@@ -812,61 +813,80 @@ export function AdminPanelModal({
                     Blokkeer losse datums of een periode (bijv. 29 t/m 31 december). Klanten kunnen deze dagen niet kiezen als afhaaldatum.
                   </p>
 
-                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
-                    <div className="min-w-0 sm:col-span-3">
-                      <label className="block text-[11px] font-medium text-[#57504B]">
-                        Van datum *
-                      </label>
-                      <input
-                        type="date"
-                        value={blockStartDate}
-                        onChange={(e) => {
-                          const nextStart = e.target.value;
-                          setBlockStartDate(nextStart);
-                          if (blockEndDate && blockEndDate < nextStart) {
-                            setBlockEndDate(nextStart);
+                  <div className="mt-4 space-y-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <label
+                          htmlFor="block-start-date"
+                          className="mb-1.5 block text-[11px] font-medium text-[#57504B]"
+                        >
+                          Van datum *
+                        </label>
+                        <PickupDatePicker
+                          id="block-start-date"
+                          value={blockStartDate}
+                          onChange={(nextStart) => {
+                            setBlockStartDate(nextStart);
+                            if (blockEndDate && nextStart && blockEndDate < nextStart) {
+                              setBlockEndDate(nextStart);
+                            }
+                          }}
+                          blockedDates={draft.availability.blockedDates ?? []}
+                          placeholder="Kies startdatum"
+                          allowBlockedDates
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label
+                          htmlFor="block-end-date"
+                          className="mb-1.5 block text-[11px] font-medium text-[#57504B]"
+                        >
+                          T/m datum (optioneel)
+                        </label>
+                        <PickupDatePicker
+                          id="block-end-date"
+                          value={blockEndDate}
+                          onChange={setBlockEndDate}
+                          blockedDates={draft.availability.blockedDates ?? []}
+                          placeholder="Kies einddatum"
+                          allowBlockedDates
+                          minDate={blockStartDate || undefined}
+                          align="right"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+                      <div className="min-w-0 sm:col-span-8">
+                        <label
+                          htmlFor="block-reason"
+                          className="mb-1.5 block text-[11px] font-medium text-[#57504B]"
+                        >
+                          Reden (optioneel)
+                        </label>
+                        <textarea
+                          id="block-reason"
+                          rows={1}
+                          value={blockReason}
+                          onChange={(e) => setBlockReason(e.target.value)}
+                          placeholder="Bijv. Oud & Nieuw"
+                          className="block min-h-11 w-full min-w-0 resize-y rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-3.5 py-2.5 text-sm leading-5 text-[#1D1917] focus:border-[#5C1B28] focus:outline-none"
+                        />
+                      </div>
+                      <div className="sm:col-span-4">
+                        <button
+                          type="button"
+                          disabled={
+                            !blockStartDate ||
+                            (draft.availability.blockedDates ?? []).length >= 60
                           }
-                        }}
-                        className="mt-1 h-10 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 text-xs text-[#1D1917]"
-                      />
-                    </div>
-                    <div className="min-w-0 sm:col-span-3">
-                      <label className="block text-[11px] font-medium text-[#57504B]">
-                        T/m datum (optioneel)
-                      </label>
-                      <input
-                        type="date"
-                        value={blockEndDate}
-                        min={blockStartDate || undefined}
-                        onChange={(e) => setBlockEndDate(e.target.value)}
-                        className="mt-1 h-10 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 text-xs text-[#1D1917]"
-                      />
-                    </div>
-                    <div className="min-w-0 sm:col-span-3">
-                      <label className="block text-[11px] font-medium text-[#57504B]">
-                        Reden (optioneel)
-                      </label>
-                      <textarea
-                        rows={1}
-                        value={blockReason}
-                        onChange={(e) => setBlockReason(e.target.value)}
-                        placeholder="Bijv. Oud & Nieuw"
-                        className="mt-1 w-full min-w-0 rounded-md border border-[#D4CBC0] bg-[#FAF8F5] px-2.5 py-2 text-xs text-[#1D1917]"
-                      />
-                    </div>
-                    <div className="sm:col-span-3">
-                      <button
-                        type="button"
-                        disabled={
-                          !blockStartDate ||
-                          (draft.availability.blockedDates ?? []).length >= 60
-                        }
-                        onClick={() => void handleAddBlockedDate()}
-                        className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-md bg-[#5C1B28] px-3 text-xs font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D] disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        <span>Datum blokkeren</span>
-                      </button>
+                          onClick={() => void handleAddBlockedDate()}
+                          className="inline-flex h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-[#5C1B28] px-4 text-xs font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D] disabled:cursor-not-allowed disabled:opacity-45"
+                        >
+                          <Plus className="h-3.5 w-3.5 shrink-0" />
+                          <span>Datum blokkeren</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
 
