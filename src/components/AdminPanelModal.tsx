@@ -14,6 +14,7 @@ import {
   buildOrderChatUrl,
   compressImageFile,
   formatDutchDateLabel,
+  isLookbookPhotoUnavailable,
   LookbookCategory,
   LookbookPhoto,
   normalizeWhatsAppNumber,
@@ -1259,7 +1260,12 @@ export function AdminPanelModal({
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      {filteredPortfolioPhotos.map((photo) => (
+                      {filteredPortfolioPhotos.map((photo) => {
+                        const availabilityStatus = isLookbookPhotoUnavailable(
+                          photo,
+                          draft.availability
+                        );
+                        return (
                         <div
                           key={photo.id}
                           className="flex gap-3 rounded-lg border border-[#E6E0D8] bg-white p-3"
@@ -1383,9 +1389,15 @@ export function AdminPanelModal({
                                 <span>Verwijder</span>
                               </button>
                             </div>
+                            {availabilityStatus.unavailable && (
+                              <p className="rounded bg-[#F7ECEA] px-2 py-1 text-[11px] font-medium leading-snug text-[#8A3022]">
+                                Verborgen op de website zolang deze bloem op &ldquo;Niet beschikbaar&rdquo; staat.
+                              </p>
+                            )}
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}

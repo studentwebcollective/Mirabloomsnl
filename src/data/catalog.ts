@@ -1670,21 +1670,88 @@ export function formatDutchDateLabel(isoDate: string): string {
   return `${weekday} ${d} ${monthName} ${y}`.trim();
 }
 
+function stripNegatedAndComparisonPhrases(
+  text: string,
+  flowerPattern: string
+): string {
+  return text
+    .toLowerCase()
+    .replace(
+      new RegExp(
+        `(?:doet|doen)\\s+denken\\s+aan\\s+(?:de\\s+|een\\s+|echte\\s+)?${flowerPattern}[a-z-]*`,
+        'g'
+      ),
+      ' '
+    )
+    .replace(
+      new RegExp(
+        `(?:lijkt|lijken|lijkend|lijken\\s+wat)\\s+op\\s+(?:de\\s+|een\\s+|echte\\s+)?${flowerPattern}[a-z-]*`,
+        'g'
+      ),
+      ' '
+    )
+    .replace(
+      new RegExp(
+        `(?:vergelijkbaar|in\\s+de\\s+stijl|alternatief)\\s+(?:met|van|voor)\\s+(?:de\\s+|een\\s+|echte\\s+)?${flowerPattern}[a-z-]*`,
+        'g'
+      ),
+      ' '
+    )
+    .replace(
+      new RegExp(
+        `(?:geen|zonder|niet\\s+met|niet\\s+in)\\s+(?:echte\\s+)?${flowerPattern}[a-z-]*`,
+        'g'
+      ),
+      ' '
+    )
+    .replace(
+      new RegExp(
+        `${flowerPattern}(?:roos|rozen|os|zen)?[\\s-]*(?:achtig[a-z]*|look|stijl|uitstraling|effect|geïnspireerd|geinspireerd)`,
+        'g'
+      ),
+      ' '
+    )
+    .replace(
+      new RegExp(
+        `(?:doet|doen)\\s+(?:\\w+\\s+)?denken\\s+aan\\s+(?:de\\s+|een\\s+|echte\\s+)?${flowerPattern}[a-z-]*`,
+        'g'
+      ),
+      ' '
+    )
+    .replace(
+      new RegExp(
+        `(?:lijkt|lijken|lijkend)\\s+(?:\\w+\\s+)?op\\s+(?:de\\s+|een\\s+|echte\\s+)?${flowerPattern}[a-z-]*`,
+        'g'
+      ),
+      ' '
+    );
+}
+
+function mentionsRealPeonies(text: string): boolean {
+  const cleaned = stripNegatedAndComparisonPhrases(text, 'pioen');
+  return /\bpioen(?:roos|rozen|en)?\b/.test(cleaned);
+}
+
+function mentionsRealSprayRoses(text: string): boolean {
+  const cleaned = stripNegatedAndComparisonPhrases(text, 'trosro');
+  return /\btrosro(?:os|zen)\b/.test(cleaned);
+}
+
 export function isLookbookPhotoUnavailable(
   photo: LookbookPhoto,
   availability: AvailabilityConfig
 ): { unavailable: boolean; reason?: string } {
-  const haystack = `${photo.id} ${photo.title} ${photo.detail}`.toLowerCase();
-  if (
-    !availability.trosrozenAvailable &&
-    (photo.category === 'trosrozen' || /trosro(os|zen)/.test(haystack))
-  ) {
+  if (!availability.trosrozenAvailable && photo.category === 'trosrozen') {
     return {
       unavailable: true,
-      reason: availability.trosrozenNote || 'Trosrozen zijn momenteel niet beschikbaar',
+      reason:
+        availability.trosrozenNote || 'Trosrozen zijn momenteel niet beschikbaar',
     };
   }
-  if (!availability.pioenenAvailable && /pioen/.test(haystack)) {
+  if (
+    !availability.pioenenAvailable &&
+    (mentionsRealPeonies(photo.title) || mentionsRealPeonies(photo.detail))
+  ) {
     return {
       unavailable: true,
       reason:
@@ -1699,15 +1766,15 @@ export function containsUnavailableFlowerRequest(
   text: string,
   availability: AvailabilityConfig
 ): string | null {
-  const clean = text.trim().toLowerCase();
+  const clean = text.trim();
   if (!clean) return null;
-  if (!availability.pioenenAvailable && /pioen(roos|rozen|en)?/.test(clean)) {
+  if (!availability.pioenenAvailable && mentionsRealPeonies(clean)) {
     return (
       availability.pioenenNote ||
       'Pioenrozen zijn momenteel niet beschikbaar. Verwijder pioenrozen uit je wensen om een aanvraag te sturen.'
     );
   }
-  if (!availability.trosrozenAvailable && /trosro(os|zen)/.test(clean)) {
+  if (!availability.trosrozenAvailable && mentionsRealSprayRoses(clean)) {
     return (
       availability.trosrozenNote ||
       'Trosrozen zijn momenteel niet beschikbaar. Verwijder trosrozen uit je wensen om door te gaan.'
