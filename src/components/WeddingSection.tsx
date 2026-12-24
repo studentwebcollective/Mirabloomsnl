@@ -30,6 +30,7 @@ export function WeddingSection({
 }: WeddingSectionProps) {
   const [name, setName] = useState('');
   const [eventDate, setEventDate] = useState('');
+  const [dateError, setDateError] = useState(false);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([
     'Bruidsboeket',
   ]);
@@ -134,16 +135,25 @@ export function WeddingSection({
                     htmlFor="wedding-date"
                     className="block text-xs font-medium uppercase tracking-wider text-[#57504B]"
                   >
-                    Datum gelegenheid
+                    Datum gelegenheid <span className="text-[#9B3B2B]">*</span>
                   </label>
                   <div className="mt-2">
                     <PickupDatePicker
                       id="wedding-date"
                       value={eventDate}
-                      onChange={setEventDate}
+                      onChange={(val) => {
+                        setEventDate(val);
+                        if (val) setDateError(false);
+                      }}
                       blockedDates={siteConfig.availability.blockedDates}
+                      hasError={dateError}
                     />
                   </div>
+                  {dateError && (
+                    <p className="mt-1.5 text-xs font-medium text-[#9B3B2B]">
+                      Kies eerst de datum van de gelegenheid.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -236,13 +246,27 @@ export function WeddingSection({
               href={inquiryHref}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() =>
-                onSubmitOrder('Aanvraag Bruiloft & Events', inquiryMessage)
-              }
+              onClick={(e) => {
+                if (!eventDate.trim()) {
+                  e.preventDefault();
+                  setDateError(true);
+                  const el = document.getElementById('wedding-date');
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  el?.focus();
+                  return;
+                }
+                setDateError(false);
+                onSubmitOrder('Aanvraag Bruiloft & Events', inquiryMessage);
+              }}
               className="mt-6 inline-flex w-full items-center justify-center rounded-md bg-[#5C1B28] px-5 py-3.5 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D]"
             >
               {usingWhatsApp ? 'Direct naar WhatsApp' : 'Direct naar Instagram DM'}
             </a>
+            {dateError && (
+              <p className="mt-2 text-center text-xs font-medium text-[#9B3B2B]">
+                Vul eerst de datum van de gelegenheid in om je aanvraag te versturen.
+              </p>
+            )}
           </div>
         </div>
 

@@ -52,6 +52,7 @@ export function RoseConfigurator({
   const [addGipsRand, setAddGipsRand] = useState(false);
 
   const [pickupDate, setPickupDate] = useState('');
+  const [dateError, setDateError] = useState(false);
   const [extraWensen, setExtraWensen] = useState('');
 
   const roseColors = siteConfig.roseColors;
@@ -154,7 +155,16 @@ export function RoseConfigurator({
   const orderHref = buildOrderChatUrl(siteConfig, orderMessage);
   const usingWhatsApp = siteConfig.orderChannel !== 'instagram';
 
-  const handleOrder = () => {
+  const handleOrder = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!pickupDate.trim()) {
+      e.preventDefault();
+      setDateError(true);
+      const el = document.getElementById('rose-pickup-date');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus();
+      return;
+    }
+    setDateError(false);
     onSubmitOrder(
       `Rozenboeket (${quantity} ${activeColor.name.toLowerCase()})`,
       orderMessage
@@ -526,16 +536,25 @@ export function RoseConfigurator({
                     htmlFor="rose-pickup-date"
                     className="block text-xs font-medium uppercase tracking-wider text-[#57504B]"
                   >
-                    Gewenste afhaaldatum
+                    Gewenste afhaaldatum <span className="text-[#9B3B2B]">*</span>
                   </label>
                   <div className="mt-2">
                     <PickupDatePicker
                       id="rose-pickup-date"
                       value={pickupDate}
-                      onChange={setPickupDate}
+                      onChange={(val) => {
+                        setPickupDate(val);
+                        if (val) setDateError(false);
+                      }}
                       blockedDates={siteConfig.availability.blockedDates}
+                      hasError={dateError}
                     />
                   </div>
+                  {dateError && (
+                    <p className="mt-1.5 text-xs font-medium text-[#9B3B2B]">
+                      Kies eerst een gewenste afhaaldatum.
+                    </p>
+                  )}
                 </div>
                 <div className="min-w-0">
                   <label
@@ -587,6 +606,11 @@ export function RoseConfigurator({
                       : 'Direct bestellen via Instagram DM'}
                   </span>
                 </a>
+                {dateError && (
+                  <p className="mt-2 text-center text-xs font-medium text-[#9B3B2B]">
+                    Vul eerst een gewenste afhaaldatum in om te bestellen.
+                  </p>
+                )}
               </div>
             </div>
           </div>

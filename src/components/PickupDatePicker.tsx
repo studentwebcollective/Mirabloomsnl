@@ -16,6 +16,7 @@ interface PickupDatePickerProps {
   allowBlockedDates?: boolean;
   minDate?: string;
   align?: 'left' | 'right';
+  hasError?: boolean;
 }
 
 const MONTH_NAMES = [
@@ -52,6 +53,7 @@ export function PickupDatePicker({
   allowBlockedDates = false,
   minDate,
   align = 'left',
+  hasError = false,
 }: PickupDatePickerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -179,7 +181,10 @@ export function PickupDatePicker({
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-haspopup="dialog"
-          className={`flex h-11 w-full items-center justify-between gap-2 rounded-md border border-[#D4CBC0] ${bgClass} px-3.5 text-left text-sm transition-colors focus:border-[#5C1B28] focus:outline-none`}
+          aria-invalid={hasError || undefined}
+          className={`flex h-11 w-full items-center justify-between gap-2 rounded-md border ${
+            hasError ? 'border-[#9B3B2B] ring-1 ring-[#9B3B2B]/30' : 'border-[#D4CBC0]'
+          } ${bgClass} px-3.5 text-left text-sm transition-colors focus:border-[#5C1B28] focus:outline-none`}
         >
           <span
             className={`truncate ${

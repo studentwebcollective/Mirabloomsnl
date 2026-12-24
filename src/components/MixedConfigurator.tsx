@@ -120,6 +120,7 @@ export function MixedConfigurator({
     String(budgetPresets[1] ?? minBudget)
   );
   const [pickupDate, setPickupDate] = useState('');
+  const [dateError, setDateError] = useState(false);
   const [addLint, setAddLint] = useState(false);
   const [lintText, setLintText] = useState('');
   const [lintFontStyle, setLintFontStyle] =
@@ -349,17 +350,26 @@ export function MixedConfigurator({
                 htmlFor={`pickup-date-${mode}`}
                 className="block text-xs font-medium uppercase tracking-wider text-[#57504B]"
               >
-                Gewenste afhaaldatum (Lisserbroek)
+                Gewenste afhaaldatum (Lisserbroek) <span className="text-[#9B3B2B]">*</span>
               </label>
               <div className="mt-1.5">
                 <PickupDatePicker
                   id={`pickup-date-${mode}`}
                   value={pickupDate}
-                  onChange={setPickupDate}
+                  onChange={(val) => {
+                    setPickupDate(val);
+                    if (val) setDateError(false);
+                  }}
                   blockedDates={siteConfig.availability.blockedDates}
                   bgClass="bg-white"
+                  hasError={dateError}
                 />
               </div>
+              {dateError && (
+                <p className="mt-1.5 text-xs font-medium text-[#9B3B2B]">
+                  Kies eerst een gewenste afhaaldatum.
+                </p>
+              )}
             </div>
 
             <div className="space-y-2.5 pt-1">
@@ -493,13 +503,29 @@ export function MixedConfigurator({
                 href={orderHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => onSubmitOrder(copy.orderTitle, orderMessage)}
+                onClick={(e) => {
+                  if (!pickupDate.trim()) {
+                    e.preventDefault();
+                    setDateError(true);
+                    const el = document.getElementById(`pickup-date-${mode}`);
+                    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    el?.focus();
+                    return;
+                  }
+                  setDateError(false);
+                  onSubmitOrder(copy.orderTitle, orderMessage);
+                }}
                 className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-[#5C1B28] px-5 py-3.5 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D]"
               >
                 {usingWhatsApp
                   ? 'Verstuur aanvraag via WhatsApp'
                   : 'Verstuur aanvraag via Instagram DM'}
               </a>
+            )}
+            {!orderBlocked && dateError && (
+              <p className="mt-2 text-center text-xs font-medium text-[#9B3B2B]">
+                Vul eerst een gewenste afhaaldatum in om je aanvraag te versturen.
+              </p>
             )}
           </div>
         </div>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   buildOrderChatUrl,
   CatalogItem,
+  formatDutchDateLabel,
   formatEuro,
   formatRibbonStyleLabel,
   isLookbookPhotoUnavailable,
@@ -10,6 +11,7 @@ import {
   RibbonFontStyle,
   SiteConfig,
 } from '../data/catalog';
+import { PickupDatePicker } from './PickupDatePicker';
 
 interface ExtrasPageProps {
   siteConfig: SiteConfig;
@@ -30,6 +32,10 @@ export function ExtrasPage({
   );
   const [lintFontStyle, setLintFontStyle] =
     useState<RibbonFontStyle>('sierletters');
+  const [veilPickupDate, setVeilPickupDate] = useState('');
+  const [ribbonPickupDate, setRibbonPickupDate] = useState('');
+  const [veilDateError, setVeilDateError] = useState(false);
+  const [ribbonDateError, setRibbonDateError] = useState(false);
 
   const standaloneItems = siteConfig.catalogItems.filter(
     (item) => item.category === 'losse-extras'
@@ -45,6 +51,7 @@ export function ExtrasPage({
     const price = isVeil
       ? priceConfig.standaloneExtras.losseSluier
       : priceConfig.standaloneExtras.losLint;
+    const selectedDate = isVeil ? veilPickupDate : ribbonPickupDate;
 
     const lines = [
       `Hoi MIRA Blooms! Ik wil graag een losse extra bestellen:`,
@@ -61,12 +68,34 @@ export function ExtrasPage({
         lines.push(`• Gewenste tekst op lint: "${standaloneRibbonText.trim()}"`);
       }
     }
-    lines.push(`• Afhalen op afspraak in Lisserbroek`);
+    if (selectedDate.trim()) {
+      lines.push(
+        `• Gewenste afhaaldatum (Lisserbroek): ${formatDutchDateLabel(selectedDate.trim())}`
+      );
+    } else {
+      lines.push(`• Afhalen op afspraak in Lisserbroek`);
+    }
     return lines.join('\n');
   };
 
-  const handleOrderStandalone = (item: CatalogItem) => {
+  const handleOrderStandalone = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    item: CatalogItem
+  ) => {
     const isVeil = item.id === 'los-sluier';
+    const selectedDate = isVeil ? veilPickupDate : ribbonPickupDate;
+    const fieldId = isVeil ? 'los-sluier-datum' : 'los-lint-datum';
+    if (!selectedDate.trim()) {
+      e.preventDefault();
+      if (isVeil) setVeilDateError(true);
+      else setRibbonDateError(true);
+      const el = document.getElementById(fieldId);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus();
+      return;
+    }
+    if (isVeil) setVeilDateError(false);
+    else setRibbonDateError(false);
     const price = isVeil
       ? priceConfig.standaloneExtras.losseSluier
       : priceConfig.standaloneExtras.losLint;
@@ -222,17 +251,52 @@ export function ExtrasPage({
                         </div>
                       </div>
                     )}
+                    <div className="mt-4 min-w-0">
+                      <label
+                        htmlFor={isVeil ? 'los-sluier-datum' : 'los-lint-datum'}
+                        className="block text-xs font-medium uppercase tracking-wider text-[#57504B]"
+                      >
+                        Gewenste afhaaldatum <span className="text-[#9B3B2B]">*</span>
+                      </label>
+                      <div className="mt-1.5">
+                        <PickupDatePicker
+                          id={isVeil ? 'los-sluier-datum' : 'los-lint-datum'}
+                          value={isVeil ? veilPickupDate : ribbonPickupDate}
+                          onChange={(val) => {
+                            if (isVeil) {
+                              setVeilPickupDate(val);
+                              if (val) setVeilDateError(false);
+                            } else {
+                              setRibbonPickupDate(val);
+                              if (val) setRibbonDateError(false);
+                            }
+                          }}
+                          blockedDates={siteConfig.availability.blockedDates}
+                          hasError={isVeil ? veilDateError : ribbonDateError}
+                        />
+                      </div>
+                      {(isVeil ? veilDateError : ribbonDateError) && (
+                        <p className="mt-1.5 text-xs font-medium text-[#9B3B2B]">
+                          Kies eerst een gewenste afhaaldatum.
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <a
                     href={buildOrderChatUrl(siteConfig, buildStandaloneMessage(item))}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => handleOrderStandalone(item)}
+                    onClick={(e) => handleOrderStandalone(e, item)}
                     className="mt-6 inline-flex w-full items-center justify-center rounded-md bg-[#5C1B28] px-4 py-2.5 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#46131D]"
                   >
                     Bestel {isVeil ? 'losse sluier' : 'los lint'} ({formatEuro(price)})
                   </a>
+                  {(isVeil ? veilDateError : ribbonDateError) && (
+                    <p className="mt-2 text-center text-xs font-medium text-[#9B3B2B]">
+                      Vul eerst een gewenste afhaaldatum in om te bestellen.
+                    </p>
+                  )}
                 </div>
               </div>
             );
