@@ -83,11 +83,13 @@ service cloud.firestore {
         data.aboutPhotoSrc is string && data.aboutPhotoSrc.size() >= 1 && data.aboutPhotoSrc.size() <= 300 &&
         data.availability is map &&
         data.availability.keys().hasAll(['trosrozenAvailable', 'trosrozenNote', 'pioenenAvailable', 'pioenenNote', 'blockedDates']) &&
-        data.availability.keys().hasOnly(['trosrozenAvailable', 'trosrozenNote', 'pioenenAvailable', 'pioenenNote', 'blockedDates']) &&
+        data.availability.keys().hasOnly(['trosrozenAvailable', 'trosrozenNote', 'pioenenAvailable', 'pioenenNote', 'blockedDates', 'mandenAvailable', 'mandenNote']) &&
         data.availability.trosrozenAvailable is bool &&
         data.availability.trosrozenNote is string && data.availability.trosrozenNote.size() <= 400 &&
         data.availability.pioenenAvailable is bool &&
         data.availability.pioenenNote is string && data.availability.pioenenNote.size() <= 400 &&
+        (!('mandenAvailable' in data.availability) || data.availability.mandenAvailable is bool) &&
+        (!('mandenNote' in data.availability) || (data.availability.mandenNote is string && data.availability.mandenNote.size() <= 400)) &&
         data.availability.blockedDates is list &&
         data.availability.blockedDates.size() <= 60 &&
         (data.availability.blockedDates.size() == 0 || data.availability.blockedDates[0] is map) &&

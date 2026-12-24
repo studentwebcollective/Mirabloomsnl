@@ -266,6 +266,21 @@ export function MixedConfigurator({
         </div>
       )}
 
+      {(mode === 'mixed' ||
+        mode === 'eidbloemen' ||
+        mode === 'moederdag' ||
+        mode === 'valentijnsdag') &&
+        !siteConfig.availability.mandenAvailable && (
+          <div className="mt-3 rounded-md border border-[#E6E0D8] bg-[#FAF8F5] px-4 py-2.5 text-xs text-[#57504B]">
+            <span className="font-semibold text-[#8A4A3D]">
+              Mandjes / Bloemenmanden:
+            </span>{' '}
+            <span className="whitespace-pre-line">
+              {siteConfig.availability.mandenNote}
+            </span>
+          </div>
+        )}
+
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-7">
           {/* Stap 1: Richtbudget */}

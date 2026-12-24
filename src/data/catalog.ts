@@ -129,6 +129,8 @@ export interface AvailabilityConfig {
   trosrozenNote: string;
   pioenenAvailable: boolean;
   pioenenNote: string;
+  mandenAvailable: boolean;
+  mandenNote: string;
   blockedDates: BlockedDateRange[];
 }
 
@@ -1287,6 +1289,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     pioenenAvailable: false,
     pioenenNote:
       'Seizoensgebonden · Voorjaar / Zomer (momenteel niet beschikbaar)',
+    mandenAvailable: true,
+    mandenNote: 'Momenteel niet op voorraad',
     blockedDates: [],
   },
   occasions: DEFAULT_OCCASIONS,
@@ -1699,7 +1703,7 @@ function stripNegatedAndComparisonPhrases(
     )
     .replace(
       new RegExp(
-        `(?:geen|zonder|niet\\s+met|niet\\s+in)\\s+(?:echte\\s+)?${flowerPattern}[a-z-]*`,
+        `(?:geen|zonder|niet\\s+met|niet\\s+in)\\s+(?:een\\s+|de\\s+|echte\\s+)?${flowerPattern}[a-z-]*`,
         'g'
       ),
       ' '
@@ -1737,6 +1741,16 @@ function mentionsRealSprayRoses(text: string): boolean {
   return /\btrosro(?:os|zen)\b/.test(cleaned);
 }
 
+function mentionsRealBaskets(text: string): boolean {
+  const cleaned = stripNegatedAndComparisonPhrases(
+    text,
+    '(?:bloemen|bloem|hortensia|cadeau|roos|rozen|kraam|eid|moederdag)?(?:mand|basket)'
+  );
+  return /\b(?:bloemen|bloem|hortensia|cadeau|roos|rozen|kraam|eid|moederdag)?mand(?:je|jes|en)?\b|\b(?:bloem(?:en)?)?basket(?:s)?\b/.test(
+    cleaned
+  );
+}
+
 export function isLookbookPhotoUnavailable(
   photo: LookbookPhoto,
   availability: AvailabilityConfig
@@ -1746,6 +1760,20 @@ export function isLookbookPhotoUnavailable(
       unavailable: true,
       reason:
         availability.trosrozenNote || 'Trosrozen zijn momenteel niet beschikbaar',
+    };
+  }
+  if (
+    !availability.mandenAvailable &&
+    (photo.category === 'bloembasket' ||
+      (photo.category !== 'extras' &&
+        (mentionsRealBaskets(photo.title) ||
+          mentionsRealBaskets(photo.detail))))
+  ) {
+    return {
+      unavailable: true,
+      reason:
+        availability.mandenNote ||
+        'Bloemenmanden zijn momenteel niet op voorraad',
     };
   }
   if (
@@ -1768,6 +1796,12 @@ export function containsUnavailableFlowerRequest(
 ): string | null {
   const clean = text.trim();
   if (!clean) return null;
+  if (!availability.mandenAvailable && mentionsRealBaskets(clean)) {
+    return (
+      availability.mandenNote ||
+      'Bloemenmanden zijn momenteel niet op voorraad. Verwijder mandjes uit je wensen om een aanvraag te sturen.'
+    );
+  }
   if (!availability.pioenenAvailable && mentionsRealPeonies(clean)) {
     return (
       availability.pioenenNote ||

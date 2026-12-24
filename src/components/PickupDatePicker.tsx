@@ -173,7 +173,7 @@ export function PickupDatePicker({
   );
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className={`relative ${open ? 'z-40' : ''}`}>
       <div className="relative flex items-center">
         <button
           id={id}
@@ -217,7 +217,7 @@ export function PickupDatePicker({
         <div
           role="dialog"
           aria-label="Kies datum"
-          className={`absolute z-30 mt-2 w-72 rounded-lg border border-[#E6E0D8] bg-white p-3.5 shadow-xl sm:w-80 ${
+          className={`absolute z-40 mt-2 w-72 max-w-[calc(100vw-2.5rem)] rounded-lg border border-[#E6E0D8] bg-white p-3.5 shadow-xl sm:w-80 ${
             align === 'right' ? 'left-0 sm:left-auto sm:right-0' : 'left-0'
           }`}
         >

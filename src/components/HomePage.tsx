@@ -100,6 +100,9 @@ export function HomePage({
                     const isTrosrozenUnavailable =
                       card.targetPage === 'trosrozen' &&
                       !siteConfig.availability.trosrozenAvailable;
+                    const isMandenUnavailable =
+                      card.targetPage === 'bloembasket' &&
+                      !siteConfig.availability.mandenAvailable;
 
                     return (
                       <button
@@ -123,7 +126,7 @@ export function HomePage({
                           <span className="block whitespace-pre-line font-display text-xl font-medium text-[#1D1917] transition-colors group-hover:text-[#5C1B28] sm:text-2xl">
                             {card.label}
                           </span>
-                          {isTrosrozenUnavailable ? (
+                          {isTrosrozenUnavailable || isMandenUnavailable ? (
                             <span className="mt-0.5 block text-xs font-medium text-[#8A4A3D]">
                               Momenteel niet beschikbaar
                             </span>

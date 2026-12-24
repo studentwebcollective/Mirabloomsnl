@@ -93,6 +93,11 @@ export function dehydrateSiteConfig(config: SiteConfig): {
       trosrozenNote: clampString(config.availability.trosrozenNote, 400),
       pioenenAvailable: Boolean(config.availability.pioenenAvailable),
       pioenenNote: clampString(config.availability.pioenenNote, 400),
+      mandenAvailable: Boolean(config.availability.mandenAvailable ?? true),
+      mandenNote: clampString(
+        config.availability.mandenNote ?? 'Momenteel niet op voorraad',
+        400
+      ),
       blockedDates: (config.availability.blockedDates ?? [])
         .slice(0, 60)
         .filter((b) => Boolean(b.startDate))

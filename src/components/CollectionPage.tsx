@@ -27,6 +27,7 @@ export function CollectionPage({
   const [lightboxPhoto, setLightboxPhoto] = useState<LookbookPhoto | null>(null);
 
   const isTrosrozen = mode === 'trosrozen';
+  const isBloembasket = mode === 'bloembasket';
   const isMixed = mode === 'mixed';
   const activeOccasion =
     !isTrosrozen && !isMixed
@@ -35,11 +36,17 @@ export function CollectionPage({
 
   const trosrozenUnavailable =
     isTrosrozen && !siteConfig.availability.trosrozenAvailable;
+  const mandenUnavailable =
+    isBloembasket && !siteConfig.availability.mandenAvailable;
+  const collectionUnavailable = trosrozenUnavailable || mandenUnavailable;
+  const collectionUnavailableNote = mandenUnavailable
+    ? siteConfig.availability.mandenNote
+    : siteConfig.availability.trosrozenNote;
   const occasionDisabled = Boolean(activeOccasion && !activeOccasion.visible);
 
   const galleryPhotos = siteConfig.lookbookPhotos.filter((photo) => {
     if (photo.category !== mode) return false;
-    if (isTrosrozen) return true;
+    if (isTrosrozen || isBloembasket) return true;
     return !isLookbookPhotoUnavailable(photo, siteConfig.availability)
       .unavailable;
   });
@@ -97,9 +104,9 @@ export function CollectionPage({
               >
                 {pageTitle}
               </h1>
-              {trosrozenUnavailable && (
+              {collectionUnavailable && (
                 <span className="whitespace-pre-line rounded-md border border-[#9B3B2B]/25 bg-[#9B3B2B]/10 px-3 py-1 text-xs font-medium text-[#8A3022]">
-                  {siteConfig.availability.trosrozenNote}
+                  {collectionUnavailableNote}
                 </span>
               )}
             </div>
@@ -107,7 +114,7 @@ export function CollectionPage({
               {pageDescription}
             </p>
           </div>
-          {trosrozenUnavailable && (
+          {collectionUnavailable && (
             <button
               type="button"
               onClick={() => onNavigate('rozenboeketten')}
@@ -122,8 +129,8 @@ export function CollectionPage({
         <MixedConfigurator
           mode={mode}
           siteConfig={siteConfig}
-          unavailable={trosrozenUnavailable}
-          unavailableNote={siteConfig.availability.trosrozenNote}
+          unavailable={collectionUnavailable}
+          unavailableNote={collectionUnavailableNote}
           onNavigate={onNavigate}
           onSubmitOrder={onSubmitOrder}
         />
@@ -206,7 +213,7 @@ export function CollectionPage({
                   {lightboxPhoto.detail}
                 </p>
               </div>
-              {trosrozenUnavailable ||
+              {collectionUnavailable ||
               occasionDisabled ||
               isLookbookPhotoUnavailable(lightboxPhoto, siteConfig.availability)
                 .unavailable ? (

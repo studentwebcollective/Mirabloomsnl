@@ -51,7 +51,7 @@
         },
         "availability": {
           "type": "object",
-          "description": "Flower availability toggles, notes, and blocked pickup date ranges"
+          "description": "Flower and basket availability toggles (trosrozenAvailable, pioenenAvailable, mandenAvailable), notes (trosrozenNote, pioenenNote, mandenNote), and blocked pickup date ranges"
         },
         "occasions": {
           "type": "array"

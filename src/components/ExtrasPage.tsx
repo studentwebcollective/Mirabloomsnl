@@ -140,9 +140,9 @@ export function ExtrasPage({
             return (
               <div
                 key={item.id}
-                className="grid grid-cols-1 overflow-hidden rounded-lg bg-white sm:grid-cols-12"
+                className="relative grid grid-cols-1 rounded-lg bg-white sm:grid-cols-12"
               >
-                <div className="bg-[#EDE7DF] sm:col-span-5">
+                <div className="overflow-hidden rounded-t-lg bg-[#EDE7DF] sm:col-span-5 sm:rounded-l-lg sm:rounded-tr-none">
                   <img
                     src={item.image}
                     alt={item.title}

@@ -703,7 +703,7 @@ export function AdminPanelModal({
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#1D1917]">
                     Beschikbaarheid bloemen (Aan / Uit)
                   </p>
-                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {/* Trosrozen */}
                     <div className="rounded-md border border-[#E6E0D8] bg-[#FAF8F5] p-4">
                       <div className="flex items-center justify-between gap-3">
@@ -722,7 +722,7 @@ export function AdminPanelModal({
                               },
                             }))
                           }
-                          className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                             draft.availability.trosrozenAvailable
                               ? 'bg-[#2F5D3A] text-white'
                               : 'bg-[#8A3022] text-white'
@@ -770,7 +770,7 @@ export function AdminPanelModal({
                               },
                             }))
                           }
-                          className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                             draft.availability.pioenenAvailable
                               ? 'bg-[#2F5D3A] text-white'
                               : 'bg-[#8A3022] text-white'
@@ -795,6 +795,54 @@ export function AdminPanelModal({
                             }))
                           }
                           placeholder="Melding bij pioenrozen"
+                          className="mt-3 w-full rounded border border-[#D4CBC0] bg-white px-2.5 py-1.5 text-xs text-[#1D1917]"
+                        />
+                      )}
+                    </div>
+
+                    {/* Mandjes / Bloemenmanden */}
+                    <div className="rounded-md border border-[#E6E0D8] bg-[#FAF8F5] p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm font-semibold text-[#1D1917]">
+                          Mandjes / Bloemenmanden
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            commitNow((prev) => ({
+                              ...prev,
+                              availability: {
+                                ...prev.availability,
+                                mandenAvailable:
+                                  !prev.availability.mandenAvailable,
+                              },
+                            }))
+                          }
+                          className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                            draft.availability.mandenAvailable
+                              ? 'bg-[#2F5D3A] text-white'
+                              : 'bg-[#8A3022] text-white'
+                          }`}
+                        >
+                          {draft.availability.mandenAvailable
+                            ? 'Beschikbaar'
+                            : 'Niet beschikbaar'}
+                        </button>
+                      </div>
+                      {!draft.availability.mandenAvailable && (
+                        <textarea
+                          rows={2}
+                          value={draft.availability.mandenNote}
+                          onChange={(e) =>
+                            updateDraft((prev) => ({
+                              ...prev,
+                              availability: {
+                                ...prev.availability,
+                                mandenNote: e.target.value,
+                              },
+                            }))
+                          }
+                          placeholder="Melding bij mandjes (bijv. Momenteel niet op voorraad)"
                           className="mt-3 w-full rounded border border-[#D4CBC0] bg-white px-2.5 py-1.5 text-xs text-[#1D1917]"
                         />
                       )}
